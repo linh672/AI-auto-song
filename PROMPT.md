@@ -107,10 +107,16 @@ give me prompt to animate the girl in the picture
 
 
 
-
+v1
 change the color of the hair of the girl
 change the weather to midnight and make it deeply emotional
 
 make this more appealing
+
+animate the girl as a continuous loop, only animate the girl and never animate the background
+
+v2
+
+Keep the exact same girl and facial identity from the reference image, while giving her a completely new, natural pose with a deeply melancholic, sad, and distant expression. Change her outfit to a stylish, edgy, or subtly alluring urban look that fits the mood. Place her in an atmospheric city setting such as an underground subway or a similar lonely urban backdrop. Freely reimagine the dominant color palette and dramatic lighting using rich, moody cinematic hues like blues, reds, purples, or warm golds, ensuring the entire vibe feels somber, lonely, and emotionally poignant. (make sure it use only one main theme color of all picrture)
 
 animate the girl as a continuous loop, only animate the girl and never animate the background
