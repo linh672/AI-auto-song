@@ -1180,6 +1180,11 @@ def _parse_args() -> argparse.Namespace:
         default=DEFAULT_BACKGROUND_SOUND_VOLUME,
         help=f"Volume multiplier for background ambient sound (default: {DEFAULT_BACKGROUND_SOUND_VOLUME}).",
     )
+    parser.add_argument(
+        "--no-recycle-backgrounds",
+        action="store_true",
+        help="Skip moving files in automation/background/ to the Recycle Bin after completion.",
+    )
     return parser.parse_args()
 
 
@@ -1441,6 +1446,7 @@ if __name__ == "__main__":
             intro_overlay_enabled=not args.no_intro_overlay,
             bg_sound_enabled=not args.no_bg_sound,
             bg_sound_volume=args.bg_sound_volume,
+            recycle_backgrounds=not args.no_recycle_backgrounds,
         )
     except (FileNotFoundError, RuntimeError) as exc:
         print(f"\n[ERROR] {exc}", file=sys.stderr)

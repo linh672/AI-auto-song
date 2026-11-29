@@ -14,6 +14,7 @@ import time
 from pathlib import Path
 
 from background_sound import DEFAULT_BACKGROUND_SOUND_VOLUME
+from recycle_bin import AUTOMATION_BACKGROUND_DIR, recycle_directory_files
 from make_video import (
     ARCHIVE_DIR,
     GRADIO_OUTPUTS_DIR,
@@ -111,6 +112,7 @@ def _parse_batch_args() -> argparse.Namespace:
         default=DEFAULT_BACKGROUND_SOUND_VOLUME,
         help=f"Volume multiplier for background ambient sound (default: {DEFAULT_BACKGROUND_SOUND_VOLUME}).",
     )
+    parser.add_argument("--no-recycle-backgrounds", action="store_true", help="Skip recycling automation/background/ files after completion.")
     return parser.parse_args()
 
 
@@ -121,6 +123,8 @@ def batch_main(
     intro_overlay_enabled: bool = True,
     bg_sound_enabled: bool = True,
     bg_sound_volume: float = DEFAULT_BACKGROUND_SOUND_VOLUME,
+    recycle_backgrounds: bool = False,
+    background_dir: Path = AUTOMATION_BACKGROUND_DIR,
     input_dir: Path = INPUT_DIR,
     gradio_outputs_dir: Path = GRADIO_OUTPUTS_DIR,
     archive_dir: Path = ARCHIVE_DIR,
@@ -149,6 +153,7 @@ def batch_main(
     print(f"  Max batches  : {max_batches} (with {len(audio_pool) % batch_size} leftover)\n")
 
     completed = 0
+    failed = 0
     for idx, video in enumerate(videos, 1):
         if len(audio_pool) < batch_size:
             print(f"[WARN] Only {len(audio_pool)} audio file(s) remain (need {batch_size}). Stopping batch loop.")
@@ -180,6 +185,7 @@ def batch_main(
             print(f"\n[ERROR] Batch {idx} failed: {exc}", file=sys.stderr)
             print("        Skipping archive step — source files left in place.")
             audio_pool = batch_audio + audio_pool
+            failed += 1
             continue
 
         try:
@@ -189,6 +195,13 @@ def batch_main(
 
         completed += 1
         print()
+
+    if recycle_backgrounds and completed > 0 and failed == 0:
+        try:
+            recycled = recycle_directory_files(background_dir)
+            print(f"  Recycled background files ({len(recycled)}): {background_dir} -> Recycle Bin")
+        except OSError as exc:
+            print(f"\n[WARN] Failed to recycle background files: {exc}", file=sys.stderr)
 
     elapsed = time.perf_counter() - start
     print("=" * 60)
@@ -206,5 +219,6 @@ if __name__ == "__main__":
         intro_overlay_enabled=not args.no_intro_overlay,
         bg_sound_enabled=not args.no_bg_sound,
         bg_sound_volume=args.bg_sound_volume,
+        recycle_backgrounds=not args.no_recycle_backgrounds,
     )
 
