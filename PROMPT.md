@@ -117,6 +117,12 @@ animate the girl as a continuous loop, only animate the girl and never animate t
 
 v2
 
+"caption_placeholder": "Smooth jazz lo-fi and deep focus instrumental at a steady 76 BPM, warm Rhodes electric piano playing lush extended jazz chords, gentle clean hollow-body jazz guitar melody, soft plucked upright bassline, and understated brushed drums with a muted kick and subtle rimshot; continuous hypnotic groove with minimal structural shifts for uninterrupted concentration, subtle warm vinyl dust and cozy room ambience, low-passed top end, intimate, mellow, warm, smooth, jazzy, relaxing, study beats, no vocals"
+
+
+Image:
 Keep the exact same girl and facial identity from the reference image, while giving her a completely new, natural pose with a deeply melancholic, sad, and distant expression. Change her outfit to a stylish, edgy, or subtly alluring urban look that fits the mood. Place her in an atmospheric city setting such as an underground subway or a similar lonely urban backdrop. Freely reimagine the dominant color palette and dramatic lighting using rich, moody cinematic hues like blues, reds, purples, or warm golds, ensuring the entire vibe feels somber, lonely, and emotionally poignant. (make sure it use only one main theme color of all picrture)
 
-animate the girl as a continuous loop, only animate the girl and never animate the background
+
+Video:
+animate the girl as a continuous loop, animate the girl and animate the background in a simple way

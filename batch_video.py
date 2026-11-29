@@ -13,6 +13,7 @@ import sys
 import time
 from pathlib import Path
 
+from background_sound import DEFAULT_BACKGROUND_SOUND_VOLUME
 from make_video import (
     ARCHIVE_DIR,
     GRADIO_OUTPUTS_DIR,
@@ -103,6 +104,13 @@ def _parse_batch_args() -> argparse.Namespace:
     parser.add_argument("--batch-size", type=int, default=BATCH_SIZE, help=f"Number of audio files per video (default: {BATCH_SIZE}).")
     parser.add_argument("--off-step-3", action="store_true", help="Skip step 3: visible-mark and SynthID cleanup.")
     parser.add_argument("--no-intro-overlay", action="store_true", help="Skip baking in typewriter intro quote overlay.")
+    parser.add_argument("--no-bg-sound", action="store_true", help="Skip mixing ambient background sound.")
+    parser.add_argument(
+        "--bg-sound-volume",
+        type=float,
+        default=DEFAULT_BACKGROUND_SOUND_VOLUME,
+        help=f"Volume multiplier for background ambient sound (default: {DEFAULT_BACKGROUND_SOUND_VOLUME}).",
+    )
     return parser.parse_args()
 
 
@@ -111,6 +119,8 @@ def batch_main(
     batch_size: int = BATCH_SIZE,
     step_3_enabled: bool = True,
     intro_overlay_enabled: bool = True,
+    bg_sound_enabled: bool = True,
+    bg_sound_volume: float = DEFAULT_BACKGROUND_SOUND_VOLUME,
     input_dir: Path = INPUT_DIR,
     gradio_outputs_dir: Path = GRADIO_OUTPUTS_DIR,
     archive_dir: Path = ARCHIVE_DIR,
@@ -160,6 +170,8 @@ def batch_main(
                 step_3_enabled=step_3_enabled,
                 archive_enabled=False,
                 intro_overlay_enabled=intro_overlay_enabled,
+                bg_sound_enabled=bg_sound_enabled,
+                bg_sound_volume=bg_sound_volume,
                 input_video=video,
                 mp3_files=batch_audio,
                 output_dir=batch_dir,
@@ -192,5 +204,7 @@ if __name__ == "__main__":
         batch_size=args.batch_size,
         step_3_enabled=not args.off_step_3,
         intro_overlay_enabled=not args.no_intro_overlay,
+        bg_sound_enabled=not args.no_bg_sound,
+        bg_sound_volume=args.bg_sound_volume,
     )
 

@@ -64,6 +64,12 @@ from pathlib import Path
 
 from tqdm import tqdm
 
+from background_sound import (
+    DEFAULT_BACKGROUND_SOUND_DIR,
+    DEFAULT_BACKGROUND_SOUND_VOLUME,
+    find_background_sound,
+    mix_background_sound,
+)
 from watermark_clean import strip_container_metadata
 from video_metadata_generator import (
     VideoMetadata,
@@ -1163,6 +1169,17 @@ def _parse_args() -> argparse.Namespace:
         action="store_true",
         help="Skip baking in typewriter intro quote overlay.",
     )
+    parser.add_argument(
+        "--no-bg-sound",
+        action="store_true",
+        help="Skip mixing ambient background sound from automation/background-sound/.",
+    )
+    parser.add_argument(
+        "--bg-sound-volume",
+        type=float,
+        default=DEFAULT_BACKGROUND_SOUND_VOLUME,
+        help=f"Volume multiplier for background ambient sound (default: {DEFAULT_BACKGROUND_SOUND_VOLUME}).",
+    )
     return parser.parse_args()
 
 
@@ -1171,6 +1188,9 @@ def main(
     step_3_enabled: bool = True,
     archive_enabled: bool = True,
     intro_overlay_enabled: bool = True,
+    bg_sound_enabled: bool = True,
+    bg_sound_dir: Path = DEFAULT_BACKGROUND_SOUND_DIR,
+    bg_sound_volume: float = DEFAULT_BACKGROUND_SOUND_VOLUME,
     input_video: Path | None = None,
     mp3_files: list[Path] | None = None,
     output_dir: Path | None = None,
@@ -1297,13 +1317,37 @@ def main(
         if ready_video != clean_stage_video:
             print(f"      Video preparation finished in {time.perf_counter() - t_up:.1f}s")
 
-        # 5. Concatenate audio
+        # 5. Concatenate audio (+ optional calming rain background sound)
         print(f"\n[5/6] Concatenating {len(mp3_files)} audio file(s) ({_format_seconds(total_mp3_duration)} total)...")
         t1 = time.perf_counter()
         total_duration, concat_audio_path, audio_codec_desc = _concat_audio(
             mp3_files, tmp_path, expected_duration=total_mp3_duration
         )
         print(f"      Done in {time.perf_counter() - t1:.1f}s")
+
+        if bg_sound_enabled:
+            bg_sound_path = find_background_sound(bg_sound_dir)
+            if bg_sound_path and isinstance(concat_audio_path, Path) and concat_audio_path.is_file():
+                print(
+                    f"      Mixing ambient sound : {bg_sound_path.name} "
+                    f"(volume={bg_sound_volume:.2f}, seamless loop)..."
+                )
+                t_bg = time.perf_counter()
+                mixed_audio_path = tmp_path / "concat_audio_with_bg.mp3"
+                concat_audio_path = mix_background_sound(
+                    music_path=concat_audio_path,
+                    bg_sound_path=bg_sound_path,
+                    out_path=mixed_audio_path,
+                    duration=total_duration,
+                    volume=bg_sound_volume,
+                    bitrate=AUDIO_BITRATE,
+                    threads=CPU_THREADS,
+                    runner=_run_ffmpeg_with_progress,
+                )
+                total_duration = _probe_duration(concat_audio_path)
+                audio_codec_desc = f"MP3 {AUDIO_BITRATE} + {bg_sound_path.name} (vol {bg_sound_volume:.2f})"
+                print(f"      Ambient mix done in {time.perf_counter() - t_bg:.1f}s")
+
         _build_timeline_txt(
             mp3_files, durations, timeline_path, metadata=metadata, total_duration=total_duration
         )
@@ -1395,6 +1439,8 @@ if __name__ == "__main__":
             batch_size=args.batch_size,
             step_3_enabled=not args.off_step_3,
             intro_overlay_enabled=not args.no_intro_overlay,
+            bg_sound_enabled=not args.no_bg_sound,
+            bg_sound_volume=args.bg_sound_volume,
         )
     except (FileNotFoundError, RuntimeError) as exc:
         print(f"\n[ERROR] {exc}", file=sys.stderr)
