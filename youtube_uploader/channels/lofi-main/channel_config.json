@@ -1,9 +1,9 @@
 {
   "schema": "acestep-youtube-channel-override-v1",
   "channel_slug": "lofi-main",
-  "channel_name": "My Lofi Channel",
+  "channel_name": "Bob",
   "niche": "Lofi Hip Hop & Relaxing Instrumental Music",
-  "youtube_channel_id": "",
+  "youtube_channel_id": "UCrNA7itB5ai0jifNeVkAjIQ",
   "youtube": {
     "default_privacy": "private",
     "category_id": "10"
