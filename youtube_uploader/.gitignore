@@ -1,0 +1,14 @@
+# Per-channel isolated OAuth credentials (NEVER commit!)
+.env
+channels/*/.env
+
+# OAuth client secret files
+client_secret*.json
+
+# Active resumable upload session state
+*.upload_session.json
+.upload_session.json
+
+# Python bytecode
+__pycache__/
+*.py[codz]

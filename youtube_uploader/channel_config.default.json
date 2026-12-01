@@ -1,0 +1,36 @@
+{
+  "schema": "acestep-youtube-channel-config-v1",
+  "channel_name": "Default Lofi Music Channel",
+  "niche": "Lofi Hip Hop & Relaxing Instrumental Music",
+  "youtube_channel_id": "",
+  "youtube": {
+    "default_privacy": "private",
+    "category_id": "10",
+    "default_language": "en",
+    "made_for_kids": false,
+    "playlist_id": "",
+    "description_footer": "",
+    "default_tags": [
+      "lofi",
+      "lofi music",
+      "lofi hip hop",
+      "chillhop",
+      "study music",
+      "relaxing music",
+      "chill beats",
+      "deep focus",
+      "instrumental",
+      "background music"
+    ],
+    "default_hashtags": [
+      "#lofi",
+      "#lofimusic",
+      "#studybeats"
+    ]
+  },
+  "upload": {
+    "chunk_size_mb": 32,
+    "max_retries": 5,
+    "archive_dir": "D:\\Archive1"
+  }
+}

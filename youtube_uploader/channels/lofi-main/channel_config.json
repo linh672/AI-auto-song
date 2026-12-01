@@ -1,0 +1,14 @@
+{
+  "schema": "acestep-youtube-channel-override-v1",
+  "channel_slug": "lofi-main",
+  "channel_name": "My Lofi Channel",
+  "niche": "Lofi Hip Hop & Relaxing Instrumental Music",
+  "youtube_channel_id": "",
+  "youtube": {
+    "default_privacy": "private",
+    "category_id": "10"
+  },
+  "upload": {
+    "archive_dir": "D:\\Archive1"
+  }
+}
