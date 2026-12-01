@@ -70,6 +70,13 @@ from background_sound import (
     find_background_sound,
     mix_background_sound,
 )
+from long_video import (
+    DEFAULT_FADE_TO_BLACK_SECONDS,
+    TAIL_EPSILON_SECONDS,
+    build_long_video_with_audio,
+    is_long_video,
+    select_songs_for_duration,
+)
 from watermark_clean import strip_container_metadata
 from video_metadata_generator import (
     VideoMetadata,
@@ -1236,6 +1243,7 @@ def main(
         print("  CPU encoder : libx264 (16 threads, i9-14HX)")
 
     # 1. Collect MP3s & probe files
+    auto_collected_mp3s = mp3_files is None
     if mp3_files is None:
         print(f"\n[1/6] Scanning for MP3 files in:\n      {GRADIO_OUTPUTS_DIR}")
         mp3_files = _collect_mp3s(GRADIO_OUTPUTS_DIR)
@@ -1252,12 +1260,27 @@ def main(
     durations = _probe_durations_parallel(all_probe_targets)
     probe_secs = time.perf_counter() - t0
 
+    video_duration = durations[input_video]
+    long_video_mode = is_long_video(video_duration)
+    if long_video_mode and auto_collected_mp3s:
+        selected_mp3s, selected_dur = select_songs_for_duration(
+            mp3_files, durations, video_duration
+        )
+        if not selected_mp3s or selected_dur < video_duration:
+            raise RuntimeError(
+                f"Insufficient audio ({_format_seconds(selected_dur)}) to cover long video "
+                f"{input_video.name} ({_format_seconds(video_duration)})."
+            )
+        mp3_files = selected_mp3s
+        print(
+            f"      Long video detected ({_format_seconds(video_duration)} > 1h): "
+            f"selected {len(mp3_files)} song(s) ({_format_seconds(selected_dur)} total)."
+        )
+
     for i, f in enumerate(mp3_files, 1):
         d = durations[f]
         print(f"      {i:>2}. {f.parent.name}/{f.name}  [{_format_seconds(d)}]")
     print(f"      (probed in {probe_secs:.2f}s)")
-
-    video_duration = durations[input_video]
 
     # Extract preview frame at 5s and generate AI/fallback metadata
     preview_path = effective_output_dir / "preview.jpg"
@@ -1285,42 +1308,49 @@ def main(
         upscaled_video = tmp_path / f"upscaled_1080p_{input_video.name}"
         enhanced_video = tmp_path / f"enhanced_1080p_{input_video.name}"
 
-        # 2. Strip container metadata (C2PA / XMP / EXIF / atoms)
-        print("\n[2/6] Stripping container metadata (C2PA / XMP / provenance atoms)...")
-        t_meta = time.perf_counter()
-        clean_stage_video = strip_container_metadata(input_video, meta_cleaned_video)
-        print(f"      Metadata stripped in {time.perf_counter() - t_meta:.2f}s")
+        if long_video_mode:
+            print(
+                f"\n[2-4/6] Long video (> 1h: {_format_seconds(video_duration)}) -- "
+                "keeping original video untouched (skipping metadata strip, upscale, and looping)."
+            )
+            ready_video = input_video
+        else:
+            # 2. Strip container metadata (C2PA / XMP / EXIF / atoms)
+            print("\n[2/6] Stripping container metadata (C2PA / XMP / provenance atoms)...")
+            t_meta = time.perf_counter()
+            clean_stage_video = strip_container_metadata(input_video, meta_cleaned_video)
+            print(f"      Metadata stripped in {time.perf_counter() - t_meta:.2f}s")
 
-        # 3. Visible-mark and SynthID cleanup through remove-ai-watermarks (temporarily commented out).
-        # if step_3_enabled:
-        #     print(
-        #         "\n[3/6] Removing visible marks and SynthID "
-        #         f"(noise {WATERMARK_NOISE_STD}, {WATERMARK_FPS} fps, "
-        #         f"long side {WATERMARK_LONG_SIDE})..."
-        #     )
-        #     t_clean = time.perf_counter()
-        #     clean_stage_video = _remove_video_watermarks(clean_stage_video, deep_cleaned_video)
-        #     print(f"      Watermark cleaning finished in {time.perf_counter() - t_clean:.1f}s")
-        # else:
-        #     print("\n[3/6] Watermark cleanup disabled (--off-step-3).")
+            # 3. Visible-mark and SynthID cleanup through remove-ai-watermarks (temporarily commented out).
+            # if step_3_enabled:
+            #     print(
+            #         "\n[3/6] Removing visible marks and SynthID "
+            #         f"(noise {WATERMARK_NOISE_STD}, {WATERMARK_FPS} fps, "
+            #         f"long side {WATERMARK_LONG_SIDE})..."
+            #     )
+            #     t_clean = time.perf_counter()
+            #     clean_stage_video = _remove_video_watermarks(clean_stage_video, deep_cleaned_video)
+            #     print(f"      Watermark cleaning finished in {time.perf_counter() - t_clean:.1f}s")
+            # else:
+            #     print("\n[3/6] Watermark cleanup disabled (--off-step-3).")
 
-        # 4. Enhance / upscale input video to 1080p if needed
-        print("\n[4/6] Enhancing input video to 1080p (if needed)...")
-        t_up = time.perf_counter()
-        ai_enhanced_video = _enhance_video_with_realesrgan(
-            video_path=clean_stage_video,
-            out_path=enhanced_video,
-            encoder=encoder,
-            duration=video_duration,
-        )
-        ready_video = _upscale_video_to_1080p(
-            video_path=ai_enhanced_video,
-            out_path=upscaled_video,
-            encoder=encoder,
-            duration=video_duration,
-        )
-        if ready_video != clean_stage_video:
-            print(f"      Video preparation finished in {time.perf_counter() - t_up:.1f}s")
+            # 4. Enhance / upscale input video to 1080p if needed
+            print("\n[4/6] Enhancing input video to 1080p (if needed)...")
+            t_up = time.perf_counter()
+            ai_enhanced_video = _enhance_video_with_realesrgan(
+                video_path=clean_stage_video,
+                out_path=enhanced_video,
+                encoder=encoder,
+                duration=video_duration,
+            )
+            ready_video = _upscale_video_to_1080p(
+                video_path=ai_enhanced_video,
+                out_path=upscaled_video,
+                encoder=encoder,
+                duration=video_duration,
+            )
+            if ready_video != clean_stage_video:
+                print(f"      Video preparation finished in {time.perf_counter() - t_up:.1f}s")
 
         # 5. Concatenate audio (+ optional calming rain background sound)
         print(f"\n[5/6] Concatenating {len(mp3_files)} audio file(s) ({_format_seconds(total_mp3_duration)} total)...")
@@ -1357,60 +1387,63 @@ def main(
             mp3_files, durations, timeline_path, metadata=metadata, total_duration=total_duration
         )
 
-        # 6. Loop video + merge audio in ONE fast stream-copy pass
+        # 6. Mux video + audio
         safe_title = sanitize_filename(metadata.title) if metadata else f"{timestamp}_final"
         final_output = effective_output_dir / f"{safe_title}.mp4"
-        baseline_output = tmp_path / "baseline_full.mp4"
-        print(f"\n[6/6] Loop video ({_format_seconds(video_duration)} x~{plays}) + merge audio (stream copy - zero re-encode)")
-        print(f"      Source video : {ready_video.name}")
-        print("      Video stream : copy (lossless, instant via MPEG-TS)")
-        print(f"      Audio stream : copy ({audio_codec_desc})")
-        print(f"      Target video : {final_output.name}")
-
         t2 = time.perf_counter()
-        loop_ts = tmp_path / "loop_source.ts"
-        _remux_to_ts(ready_video, loop_ts)
-        cmd = _build_video_cmd(
-            video_ts=loop_ts,
-            audio=concat_audio_path,
-            out_path=baseline_output,
-            total_seconds=total_duration,
-        )
+        if long_video_mode:
+            tail_gap = total_duration - video_duration
+            print(
+                f"\n[6/6] Long video ({_format_seconds(video_duration)}) + audio "
+                f"({_format_seconds(total_duration)}) [untouched stream copy]"
+            )
+            print(f"      Source video : {input_video.name} (original untouched)")
+            print(f"      Audio stream : copy ({audio_codec_desc})")
+            if tail_gap > TAIL_EPSILON_SECONDS:
+                fade_s = min(DEFAULT_FADE_TO_BLACK_SECONDS, tail_gap)
+                print(
+                    f"      End padding  : +{tail_gap:.2f}s faded black "
+                    f"({fade_s:.1f}s fade-out + black hold to finish last song)"
+                )
+            print(f"      Target video : {final_output.name}")
+            tmp_final = effective_output_dir / f".tmp_{safe_title}.mp4"
+            try:
+                build_long_video_with_audio(
+                    input_video=input_video,
+                    audio_path=concat_audio_path,
+                    out_path=tmp_final,
+                    video_duration=video_duration,
+                    audio_duration=total_duration,
+                    tmp_dir=tmp_path,
+                    runner=_run_ffmpeg_with_progress,
+                )
+                tmp_final.replace(final_output)
+            except Exception:
+                tmp_final.unlink(missing_ok=True)
+                raise
+        else:
+            baseline_output = tmp_path / "baseline_full.mp4"
+            print(f"\n[6/6] Loop video ({_format_seconds(video_duration)} x~{plays}) + merge audio (stream copy - zero re-encode)")
+            print(f"      Source video : {ready_video.name}")
+            print("      Video stream : copy (lossless, instant via MPEG-TS)")
+            print(f"      Audio stream : copy ({audio_codec_desc})")
+            print(f"      Target video : {final_output.name}")
 
-        _run_ffmpeg_with_progress(
-            cmd,
-            total_seconds=total_duration,
-            desc="      Video stream copy & mux",
-        )
+            loop_ts = tmp_path / "loop_source.ts"
+            _remux_to_ts(ready_video, loop_ts)
+            cmd = _build_video_cmd(
+                video_ts=loop_ts,
+                audio=concat_audio_path,
+                out_path=baseline_output,
+                total_seconds=total_duration,
+            )
 
-        # Intro text overlay step (temporarily commented out)
-        # if intro_overlay_enabled and metadata:
-        #     print("      Applying typewriter intro text overlay...")
-        #     try:
-        #         from intro_quote_renderer import TypewriterConfig, build_lines_layout
-        #         from add_intro_quote_overlay import splice_video_with_intro
-        #
-        #         tw_config = TypewriterConfig(total_duration=20.0, anim_duration=2.5)
-        #         layout = build_lines_layout(
-        #             text1="Hi my friend...",
-        #             greeting=metadata.greeting,
-        #             quote=metadata.quote,
-        #             config=tw_config,
-        #         )
-        #         splice_video_with_intro(
-        #             video_path=baseline_output,
-        #             out_path=final_output,
-        #             layout=layout,
-        #             config=tw_config,
-        #             split_seconds=24.0,
-        #         )
-        #     except Exception as exc:
-        #         print(f"      [WARN] Intro overlay failed ({exc}). Using baseline video.")
-        #         if baseline_output.exists():
-        #             shutil.move(str(baseline_output), str(final_output))
-        # else:
-        #     shutil.move(str(baseline_output), str(final_output))
-        shutil.move(str(baseline_output), str(final_output))
+            _run_ffmpeg_with_progress(
+                cmd,
+                total_seconds=total_duration,
+                desc="      Video stream copy & mux",
+            )
+            shutil.move(str(baseline_output), str(final_output))
 
         encode_secs = time.perf_counter() - t2
         print(f"      Muxed in {encode_secs:.1f}s")

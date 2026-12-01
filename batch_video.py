@@ -14,16 +14,23 @@ import time
 from pathlib import Path
 
 from background_sound import DEFAULT_BACKGROUND_SOUND_VOLUME
-from recycle_bin import AUTOMATION_BACKGROUND_DIR, recycle_directory_files
+from long_video import (
+    is_long_video,
+    probe_video_duration_safe,
+    select_songs_for_duration,
+)
 from make_video import (
     ARCHIVE_DIR,
     GRADIO_OUTPUTS_DIR,
     INPUT_DIR,
     _collect_mp3s,
     _format_seconds,
+    _probe_duration,
+    _probe_durations_parallel,
     _safe_move_to_archive,
     main,
 )
+from recycle_bin import AUTOMATION_BACKGROUND_DIR, recycle_directory_files
 
 BATCH_SIZE = 100
 
@@ -154,19 +161,43 @@ def batch_main(
 
     completed = 0
     failed = 0
+    audio_durations: dict[Path, float] | None = None
     for idx, video in enumerate(videos, 1):
-        if len(audio_pool) < batch_size:
-            print(f"[WARN] Only {len(audio_pool)} audio file(s) remain (need {batch_size}). Stopping batch loop.")
-            break
+        video_duration = probe_video_duration_safe(video, _probe_duration)
+        if is_long_video(video_duration):
+            assert video_duration is not None
+            if audio_durations is None:
+                audio_durations = _probe_durations_parallel(audio_pool)
+            batch_audio, selected_duration = select_songs_for_duration(
+                audio_pool, audio_durations, video_duration
+            )
+            if not batch_audio or selected_duration < video_duration:
+                print(
+                    f"[WARN] Only {_format_seconds(selected_duration)} of audio remains "
+                    f"(need >= {_format_seconds(video_duration)} for {video.name}). Skipping long video."
+                )
+                continue
+            del audio_pool[:len(batch_audio)]
+            mode_label = (
+                f"LONG VIDEO (>1h: {_format_seconds(video_duration)}, "
+                f"selected {_format_seconds(selected_duration)})"
+            )
+        else:
+            if len(audio_pool) < batch_size:
+                print(f"[WARN] Only {len(audio_pool)} audio file(s) remain (need {batch_size}). Stopping batch loop.")
+                break
+            batch_audio = _take_batch(audio_pool, batch_size)
+            mode_label = None
 
-        batch_audio = _take_batch(audio_pool, batch_size)
         timestamp = int(time.time())
         batch_dir = archive_dir / f"{video.stem}_batch_{timestamp}"
         batch_dir.mkdir(parents=True, exist_ok=True)
 
         print("-" * 60)
         print(f"  BATCH {idx}/{len(videos)}: {video.name}")
-        print(f"  Audio files  : {batch_size} (pool remaining: {len(audio_pool)})")
+        if mode_label:
+            print(f"  Mode         : {mode_label}")
+        print(f"  Audio files  : {len(batch_audio)} (pool remaining: {len(audio_pool)})")
         print(f"  Archive      : {batch_dir.name}/")
         print("-" * 60)
 
