@@ -125,4 +125,4 @@ Keep the exact same girl and facial identity from the reference image, while giv
 
 
 Video:
-animate the girl as a continuous loop, animate the girl and animate the background in a simple way
+animate the girl as a continuous loop, animate the girl and do not animate the background in a simple way
