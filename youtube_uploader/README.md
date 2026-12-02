@@ -69,3 +69,4 @@ Edit `youtube_uploader/channels/<slug>/channel_config.json` to customize:
 - `youtube.playlist_id`: auto-insert newly uploaded videos into a playlist
 - `upload.chunk_size_mb`: chunk size in MB (default `32`)
 - `upload.archive_dir`: default batch archive path (default `D:\Archive1`)
+- `upload.recycle_after_upload`: move uploaded batch folder to Windows Recycle Bin after success (default `true`; pass `--no-recycle` to keep)

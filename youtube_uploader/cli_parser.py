@@ -59,6 +59,7 @@ def _add_upload_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--privacy", "-p", default=None, choices=["private", "unlisted", "public"])
     parser.add_argument("--schedule", "-s", default=None, help="Override publish time (ISO-8601 UTC or +30m/+2h/+1d)")
     parser.add_argument("--no-auto-schedule", action="store_true", help="Disable automatic daily 12:00 PM memory scheduling")
+    parser.add_argument("--no-recycle", action="store_true", help="Keep batch folder in archive instead of moving to Recycle Bin")
     parser.add_argument("--stagger-hours", type=float, default=0.0, help="Hours between queued batch publish times (with --schedule)")
     parser.add_argument("--category", default=None, help="YouTube categoryId override (default: 10 Music)")
     parser.add_argument("--playlist", default=None, help="Optional YouTube playlistId")

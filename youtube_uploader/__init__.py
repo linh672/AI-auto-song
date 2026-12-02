@@ -32,6 +32,7 @@ from youtube_uploader.memory import (
 )
 from youtube_uploader.metadata import UploadMetadata, load_project_metadata, parse_timeline_txt
 from youtube_uploader.oauth_flow import authenticate_channel
+from youtube_uploader.recycle import move_to_recycle_bin
 from youtube_uploader.thumbnail import prepare_thumbnail_bytes
 from youtube_uploader.uploader import update_existing_video, upload_to_youtube
 

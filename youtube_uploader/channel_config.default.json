@@ -41,6 +41,7 @@
   "upload": {
     "chunk_size_mb": 32,
     "max_retries": 5,
-    "archive_dir": "D:\\Archive1"
+    "archive_dir": "D:\\Archive1",
+    "recycle_after_upload": true
   }
 }

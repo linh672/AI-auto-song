@@ -17,6 +17,7 @@ from youtube_uploader.memory import (
     record_uploaded_video,
 )
 from youtube_uploader.metadata import load_project_metadata
+from youtube_uploader.recycle import move_to_recycle_bin
 from youtube_uploader.session import (
     compute_staggered_schedule,
     parse_schedule_time,
@@ -24,6 +25,18 @@ from youtube_uploader.session import (
     write_upload_receipt,
 )
 from youtube_uploader.uploader import upload_to_youtube
+
+
+def _recycle_uploaded_batch(batch_dir: Path, slug: str) -> tuple[bool, str | None]:
+    """Move a completed batch folder to the Recycle Bin without failing the upload."""
+    try:
+        move_to_recycle_bin(batch_dir)
+        logger.info("[RECYCLED | {}] Moved {} -> Recycle Bin", slug, batch_dir.name)
+        print(f"[Recycle Bin | {slug}] Cleaned {batch_dir}")
+        return True, None
+    except Exception as exc:
+        logger.warning("[RECYCLE WARN | {}] Could not recycle {}: {}", slug, batch_dir, exc)
+        return False, str(exc)
 
 
 def upload_batch_folder(
@@ -36,6 +49,7 @@ def upload_batch_folder(
     privacy_status: str | None = None,
     schedule: str | None = None,
     auto_schedule: bool | None = None,
+    recycle_after_upload: bool | None = None,
     category_id: str | None = None,
     playlist_id: str | None = None,
     chunk_size_mb: int | None = None,
@@ -45,7 +59,7 @@ def upload_batch_folder(
     _override_latest_date: date | None = None,
     _now: datetime | None = None,
 ) -> dict[str, Any]:
-    """Upload one ACE-Step batch folder with receipt, memory dedup, and daily 12pm scheduling."""
+    """Upload one ACE-Step batch folder, update memory, and recycle on success."""
     assets = inspect_batch(batch_dir)
     cfg = load_channel_config(ctx)
     memory = load_channel_memory(ctx, cfg)
@@ -56,14 +70,11 @@ def upload_batch_folder(
         logger.info("[SKIP] Already uploaded (receipt): {} ({})", batch_name, existing.get("url"))
         return {
             "success": True, "skipped": True, "reason": "already_uploaded",
-            "batchDir": str(assets.project_dir),
-            "videoId": existing.get("videoId"), "url": existing.get("url"),
+            "batchDir": str(assets.project_dir), "videoId": existing.get("videoId"), "url": existing.get("url"),
         }
 
     mem_hit = find_video_in_memory(
-        memory,
-        batch_name=batch_name,
-        video_file=assets.video_path.name if assets.video_path else None,
+        memory, batch_name=batch_name, video_file=assets.video_path.name if assets.video_path else None
     )
     if mem_hit and not force and not dry_run:
         logger.info("[SKIP] Already in channel memory: {} ({})", batch_name, mem_hit.get("url"))
@@ -80,10 +91,10 @@ def upload_batch_folder(
     thumb_path = thumbnail_override or assets.thumbnail_path
     final_title = title_override or meta.title
 
-    sched_cfg = cfg.get("schedule") or {}
+    sched_cfg, up_cfg = cfg.get("schedule") or {}, cfg.get("upload") or {}
     use_auto = bool(sched_cfg.get("auto_daily", True)) if auto_schedule is None else auto_schedule
-    scheduled_date: date | None = None
-    local_slot: str | None = None
+    do_recycle = bool(up_cfg.get("recycle_after_upload", True)) if recycle_after_upload is None else recycle_after_upload
+    scheduled_date, local_slot = None, None
     if schedule:
         publish_at = parse_schedule_time(schedule, now=_now)
     elif use_auto:
@@ -95,14 +106,12 @@ def upload_batch_folder(
         publish_at = None
 
     result = upload_to_youtube(
-        ctx=ctx, video_path=video_path, title=final_title,
-        description=meta.description, tags=meta.tags,
+        ctx=ctx, video_path=video_path, title=final_title, description=meta.description, tags=meta.tags,
         thumbnail_path=thumb_path, privacy_status=privacy_status, publish_at=publish_at,
         category_id=category_id, playlist_id=playlist_id, chunk_size_mb=chunk_size_mb,
-        session_path=assets.session_path, dry_run=dry_run,
-        simulated_auth_channel_id=simulated_auth_channel_id,
+        session_path=assets.session_path, dry_run=dry_run, simulated_auth_channel_id=simulated_auth_channel_id,
     )
-    if result.get("success") and not result.get("dryRun"):
+    if result.get("success") and not dry_run and not result.get("dryRun"):
         write_upload_receipt(
             assets.receipt_path, result, title=result.get("title", final_title), video_path=video_path
         )
@@ -110,6 +119,13 @@ def upload_batch_folder(
             ctx, memory, result, batch_name=batch_name, video_file=video_path.name,
             title=result.get("title", final_title), scheduled_date=scheduled_date,
         )
+        if do_recycle:
+            recycled, recycle_err = _recycle_uploaded_batch(assets.project_dir, ctx.slug)
+            result["recycled"] = recycled
+            if recycle_err:
+                result["recycleError"] = recycle_err
+        else:
+            result["recycled"] = False
     result["batchDir"] = str(assets.project_dir)
     result["chaptersCount"] = meta.chapters_count
     if scheduled_date is not None:
@@ -127,6 +143,7 @@ def upload_archive_queue(
     schedule_start: str | None = None,
     stagger_hours: float = 0.0,
     auto_schedule: bool | None = None,
+    recycle_after_upload: bool | None = None,
     category_id: str | None = None,
     playlist_id: str | None = None,
     chunk_size_mb: int | None = None,
@@ -135,12 +152,11 @@ def upload_archive_queue(
     simulated_auth_channel_id: str | None = None,
     _now: datetime | None = None,
 ) -> list[dict[str, Any]]:
-    """Upload all pending/unrecorded batches in *archive_dir* (1 video/day at 12pm by default)."""
+    """Upload all pending/unrecorded batches in *archive_dir* (1 video/day at 12pm)."""
     cfg = load_channel_config(ctx)
     memory = load_channel_memory(ctx, cfg)
-    batches = scan_archive_batches(archive_dir)
     targets: list[BatchAssets] = []
-    for batch in batches:
+    for batch in scan_archive_batches(archive_dir):
         if batch.video_path is None:
             continue
         in_memory = find_video_in_memory(
@@ -163,7 +179,8 @@ def upload_archive_queue(
             res = upload_batch_folder(
                 ctx, batch.project_dir, privacy_status=privacy_status,
                 schedule=explicit_slot, auto_schedule=auto_schedule,
-                category_id=category_id, playlist_id=playlist_id, chunk_size_mb=chunk_size_mb,
+                recycle_after_upload=recycle_after_upload, category_id=category_id,
+                playlist_id=playlist_id, chunk_size_mb=chunk_size_mb,
                 force=force, dry_run=dry_run, simulated_auth_channel_id=simulated_auth_channel_id,
                 _override_latest_date=simulated_latest, _now=_now,
             )

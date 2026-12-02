@@ -110,12 +110,14 @@ def _dispatch_upload(args: argparse.Namespace) -> int:
         return 0
 
     auto_sched = False if args.no_auto_schedule else None
+    recycle_opt = False if args.no_recycle else None
     if args.batch_dir or args.all:
         cfg = load_channel_config(ctx)
         target_dir = args.batch_dir or Path((cfg.get("upload") or {}).get("archive_dir") or default_archive_dir())
         results = upload_archive_queue(
             ctx, target_dir, limit=args.limit, privacy_status=args.privacy,
-            schedule_start=args.schedule, stagger_hours=args.stagger_hours, auto_schedule=auto_sched,
+            schedule_start=args.schedule, stagger_hours=args.stagger_hours,
+            auto_schedule=auto_sched, recycle_after_upload=recycle_opt,
             category_id=args.category, playlist_id=args.playlist, chunk_size_mb=args.chunk_mb,
             force=args.force, dry_run=args.dry_run, simulated_auth_channel_id=args.test_channel_guard,
         )
@@ -126,9 +128,9 @@ def _dispatch_upload(args: argparse.Namespace) -> int:
         res = upload_batch_folder(
             ctx, args.project, video_override=args.video, thumbnail_override=args.thumbnail,
             title_override=args.title, privacy_status=args.privacy, schedule=args.schedule,
-            auto_schedule=auto_sched, category_id=args.category, playlist_id=args.playlist,
-            chunk_size_mb=args.chunk_mb, force=args.force, dry_run=args.dry_run,
-            simulated_auth_channel_id=args.test_channel_guard,
+            auto_schedule=auto_sched, recycle_after_upload=recycle_opt, category_id=args.category,
+            playlist_id=args.playlist, chunk_size_mb=args.chunk_mb, force=args.force,
+            dry_run=args.dry_run, simulated_auth_channel_id=args.test_channel_guard,
         )
         print(json.dumps(res, indent=2, ensure_ascii=False))
         return 0
