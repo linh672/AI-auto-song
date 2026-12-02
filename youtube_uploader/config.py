@@ -29,6 +29,7 @@ class ChannelContext:
     config_path: Path
     env_path: Path
     projects_dir: Path
+    memory_path: Path
 
 
 def _deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
@@ -139,6 +140,7 @@ def resolve_channel_context(
         config_path=root / "channel_config.json",
         env_path=root / ".env",
         projects_dir=root / "projects",
+        memory_path=root / "memory.json",
     )
 
 

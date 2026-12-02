@@ -42,17 +42,18 @@ python upload_youtube.py auth --channel lofi-main --secret "C:\path\to\client_se
 # 3. Verify channel OAuth binding and Channel-ID guard
 python upload_youtube.py verify --channel lofi-main
 
-# 4. Inspect rendered batches waiting in D:\Archive1
+# 4. Inspect schedule memory (latest scheduled date & next 12:00 PM daily slot)
+python upload_youtube.py memory --channel lofi-main
+python upload_youtube.py memory --channel lofi-main --set-latest 10/12/2026
+
+# 5. Inspect rendered batches waiting in D:\Archive1
 python upload_youtube.py scan --dir "D:\Archive1"
 
-# 5. Dry-run a single batch folder
-python upload_youtube.py upload --channel lofi-main --batch "D:\Archive1\<batch_folder>" --dry-run
+# 6. Dry-run all pending batches (auto-schedules latest_day + 1 at 12:00 PM)
+python upload_youtube.py upload --channel lofi-main --batch-dir "D:\Archive1" --dry-run
 
-# 6. Upload one batch (private by default)
-python upload_youtube.py upload --channel lofi-main --batch "D:\Archive1\<batch_folder>"
-
-# 7. Upload up to 3 pending batches scheduled 24h apart
-python upload_youtube.py upload --channel lofi-main --batch-dir "D:\Archive1" --limit 3 --schedule "+2h" --stagger-hours 24
+# 7. Upload all pending batches (1 video/day at 12:00 PM, updates memory.json automatically)
+python upload_youtube.py upload --channel lofi-main --batch-dir "D:\Archive1"
 
 # 8. Patch metadata of an already-uploaded video from its batch folder
 python upload_youtube.py update --channel lofi-main --video-id <VIDEO_ID> --batch "D:\Archive1\<batch_folder>"

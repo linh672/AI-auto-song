@@ -8,6 +8,10 @@
     "category_id": "10",
     "default_language": "en",
     "made_for_kids": false,
+    "default_earning": true,
+    "license": "youtube",
+    "embeddable": true,
+    "public_stats_viewable": true,
     "playlist_id": "",
     "description_footer": "",
     "default_tags": [
@@ -27,6 +31,12 @@
       "#lofimusic",
       "#studybeats"
     ]
+  },
+  "schedule": {
+    "auto_daily": true,
+    "publish_hour": 12,
+    "publish_minute": 0,
+    "timezone": "local"
   },
   "upload": {
     "chunk_size_mb": 32,

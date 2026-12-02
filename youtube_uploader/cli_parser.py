@@ -10,7 +10,7 @@ from youtube_uploader.config import DEFAULT_CONFIG_PATH
 from youtube_uploader.discovery import scan_archive_batches
 from youtube_uploader.session import read_upload_receipt
 
-SUBCOMMANDS = frozenset({"channels", "init-channel", "auth", "verify", "scan", "upload", "update"})
+SUBCOMMANDS = frozenset({"channels", "init-channel", "auth", "verify", "scan", "memory", "upload", "update"})
 
 
 def default_archive_dir() -> Path:
@@ -57,8 +57,9 @@ def _add_upload_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--description", type=str, default=None, help="Description override (for --video)")
     parser.add_argument("--tags", type=str, default=None, help="Comma-separated tags override")
     parser.add_argument("--privacy", "-p", default=None, choices=["private", "unlisted", "public"])
-    parser.add_argument("--schedule", "-s", default=None, help="ISO-8601 UTC or +30m/+2h/+1d")
-    parser.add_argument("--stagger-hours", type=float, default=0.0, help="Hours between queued batch publish times")
+    parser.add_argument("--schedule", "-s", default=None, help="Override publish time (ISO-8601 UTC or +30m/+2h/+1d)")
+    parser.add_argument("--no-auto-schedule", action="store_true", help="Disable automatic daily 12:00 PM memory scheduling")
+    parser.add_argument("--stagger-hours", type=float, default=0.0, help="Hours between queued batch publish times (with --schedule)")
     parser.add_argument("--category", default=None, help="YouTube categoryId override (default: 10 Music)")
     parser.add_argument("--playlist", default=None, help="Optional YouTube playlistId")
     parser.add_argument("--chunk-mb", type=int, default=None, help="Resumable upload chunk size in MB (default: 32)")
@@ -94,6 +95,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_scan = sub.add_parser("scan", help="Scan archive folder for pending/uploaded ACE-Step batches")
     p_scan.add_argument("--dir", "-d", type=Path, default=default_archive_dir())
+
+    p_mem = sub.add_parser("memory", help="Inspect or update per-channel daily schedule memory")
+    p_mem.add_argument("--channel", "-c", default=None, help="Target channel slug")
+    p_mem.add_argument("--set-latest", type=str, default=None, help="Set latest scheduled date (YYYY-MM-DD or DD/MM/YYYY)")
+    p_mem.add_argument("--hour", type=int, default=None, help="Daily publish hour 0-23 (default: 12)")
+    p_mem.add_argument("--minute", type=int, default=None, help="Daily publish minute 0-59 (default: 0)")
+    p_mem.add_argument("--timezone", type=str, default=None, help="Schedule timezone ('local', 'UTC', '+01:00', or IANA)")
 
     p_up = sub.add_parser("upload", help="Upload single batch, video file, or archive queue")
     _add_upload_args(p_up)

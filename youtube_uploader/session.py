@@ -111,6 +111,8 @@ def write_upload_receipt(
         "uploadedAt": datetime.now(timezone.utc).isoformat(),
         "privacyStatus": result.get("privacyStatus"),
         "publishAt": result.get("publishAt"),
+        "defaultEarning": result.get("defaultEarning"),
+        "studioMonetizationUrl": result.get("studioMonetizationUrl"),
         "thumbnailUploaded": result.get("thumbnailUploaded"),
         "thumbnailError": result.get("thumbnailError"),
         "playlistAdded": result.get("playlistAdded"),

@@ -23,6 +23,13 @@ from youtube_uploader.discovery import (
     inspect_batch,
     scan_archive_batches,
 )
+from youtube_uploader.memory import (
+    compute_next_daily_slot,
+    find_video_in_memory,
+    format_memory_summary,
+    load_channel_memory,
+    record_uploaded_video,
+)
 from youtube_uploader.metadata import UploadMetadata, load_project_metadata, parse_timeline_txt
 from youtube_uploader.oauth_flow import authenticate_channel
 from youtube_uploader.thumbnail import prepare_thumbnail_bytes

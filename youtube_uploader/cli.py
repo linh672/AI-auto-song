@@ -19,10 +19,75 @@ from youtube_uploader.cli_parser import (
 )
 from youtube_uploader.config import load_channel_config, resolve_channel_context
 from youtube_uploader.discovery import find_thumbnail
+from youtube_uploader.memory import (
+    compute_next_daily_slot,
+    find_video_in_memory,
+    format_memory_summary,
+    load_channel_memory,
+    parse_date_string,
+    record_uploaded_video,
+    save_channel_memory,
+)
 from youtube_uploader.metadata import load_project_metadata
 from youtube_uploader.oauth_flow import authenticate_channel
 from youtube_uploader.session import parse_schedule_time
 from youtube_uploader.uploader import update_existing_video, upload_to_youtube
+
+
+def _handle_memory_cmd(args: argparse.Namespace) -> int:
+    """Inspect or update per-channel daily schedule memory."""
+    ctx = resolve_channel_context(channel=args.channel)
+    memory = load_channel_memory(ctx, load_channel_config(ctx))
+    changed = False
+    if args.set_latest:
+        memory["latest_scheduled_date"] = parse_date_string(args.set_latest).isoformat()
+        changed = True
+    if args.hour is not None:
+        memory["publish_hour"] = max(0, min(23, int(args.hour)))
+        changed = True
+    if args.minute is not None:
+        memory["publish_minute"] = max(0, min(59, int(args.minute)))
+        changed = True
+    if args.timezone:
+        memory["timezone"] = args.timezone.strip()
+        changed = True
+    if changed:
+        save_channel_memory(ctx, memory)
+    print(format_memory_summary(ctx, memory))
+    return 0
+
+
+def _dispatch_single_video(ctx, args: argparse.Namespace) -> int:
+    """Handle standalone ``--video`` upload with memory dedup and daily 12pm scheduling."""
+    cfg = load_channel_config(ctx)
+    memory = load_channel_memory(ctx, cfg)
+    mem_hit = find_video_in_memory(memory, video_file=args.video.name)
+    if mem_hit and not args.force and not args.dry_run:
+        print(json.dumps({
+            "success": True, "skipped": True, "reason": "already_in_memory",
+            "videoId": mem_hit.get("video_id"), "url": mem_hit.get("url"),
+        }, indent=2, ensure_ascii=False))
+        return 0
+
+    use_auto = False if args.no_auto_schedule else bool((cfg.get("schedule") or {}).get("auto_daily", True))
+    sched_date, publish_at = None, parse_schedule_time(args.schedule)
+    if not publish_at and use_auto:
+        sched_date, publish_at, _ = compute_next_daily_slot(memory)
+    tags = [t.strip() for t in (args.tags or "").split(",") if t.strip()]
+    res = upload_to_youtube(
+        ctx=ctx, video_path=args.video, title=args.title or args.video.stem,
+        description=args.description or "", tags=tags, thumbnail_path=args.thumbnail,
+        privacy_status=args.privacy, publish_at=publish_at, category_id=args.category,
+        playlist_id=args.playlist, chunk_size_mb=args.chunk_mb,
+        dry_run=args.dry_run, simulated_auth_channel_id=args.test_channel_guard,
+    )
+    if res.get("success") and not res.get("dryRun"):
+        record_uploaded_video(
+            ctx, memory, res, video_file=args.video.name,
+            title=res.get("title", args.video.stem), scheduled_date=sched_date,
+        )
+    print(json.dumps(res, indent=2, ensure_ascii=False))
+    return 0
 
 
 def _dispatch_upload(args: argparse.Namespace) -> int:
@@ -44,12 +109,13 @@ def _dispatch_upload(args: argparse.Namespace) -> int:
         print(json.dumps(res, indent=2, ensure_ascii=False))
         return 0
 
+    auto_sched = False if args.no_auto_schedule else None
     if args.batch_dir or args.all:
         cfg = load_channel_config(ctx)
         target_dir = args.batch_dir or Path((cfg.get("upload") or {}).get("archive_dir") or default_archive_dir())
         results = upload_archive_queue(
             ctx, target_dir, limit=args.limit, privacy_status=args.privacy,
-            schedule_start=args.schedule, stagger_hours=args.stagger_hours,
+            schedule_start=args.schedule, stagger_hours=args.stagger_hours, auto_schedule=auto_sched,
             category_id=args.category, playlist_id=args.playlist, chunk_size_mb=args.chunk_mb,
             force=args.force, dry_run=args.dry_run, simulated_auth_channel_id=args.test_channel_guard,
         )
@@ -60,23 +126,15 @@ def _dispatch_upload(args: argparse.Namespace) -> int:
         res = upload_batch_folder(
             ctx, args.project, video_override=args.video, thumbnail_override=args.thumbnail,
             title_override=args.title, privacy_status=args.privacy, schedule=args.schedule,
-            category_id=args.category, playlist_id=args.playlist, chunk_size_mb=args.chunk_mb,
-            force=args.force, dry_run=args.dry_run, simulated_auth_channel_id=args.test_channel_guard,
+            auto_schedule=auto_sched, category_id=args.category, playlist_id=args.playlist,
+            chunk_size_mb=args.chunk_mb, force=args.force, dry_run=args.dry_run,
+            simulated_auth_channel_id=args.test_channel_guard,
         )
         print(json.dumps(res, indent=2, ensure_ascii=False))
         return 0
 
     if args.video:
-        tags = [t.strip() for t in (args.tags or "").split(",") if t.strip()]
-        res = upload_to_youtube(
-            ctx=ctx, video_path=args.video, title=args.title or args.video.stem,
-            description=args.description or "", tags=tags, thumbnail_path=args.thumbnail,
-            privacy_status=args.privacy, publish_at=parse_schedule_time(args.schedule),
-            category_id=args.category, playlist_id=args.playlist, chunk_size_mb=args.chunk_mb,
-            dry_run=args.dry_run, simulated_auth_channel_id=args.test_channel_guard,
-        )
-        print(json.dumps(res, indent=2, ensure_ascii=False))
-        return 0
+        return _dispatch_single_video(ctx, args)
 
     print("[FAIL] Specify --batch, --batch-dir, --all, or --video.", file=sys.stderr)
     return 1
@@ -120,6 +178,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "scan":
             print(format_archive_scan(args.dir))
             return 0
+        if args.command == "memory":
+            return _handle_memory_cmd(args)
         if args.command == "update":
             ctx = resolve_channel_context(channel=args.channel, project_dir=args.project)
             meta = load_project_metadata(args.project.resolve(), load_channel_config(ctx))
