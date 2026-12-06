@@ -1,9 +1,21 @@
 {
   "schema": "acestep-youtube-schedule-memory-v1",
   "channel_slug": "lofi-main",
-  "latest_scheduled_date": "2026-12-10",
+  "latest_scheduled_date": "2026-12-11",
   "publish_hour": 12,
   "publish_minute": 0,
   "timezone": "local",
-  "videos": []
+  "videos": [
+    {
+      "batch_name": "blue_house_night_chill_3h_batch_1796590538",
+      "video_file": "Chill Vibes on a Cozy Shore with Lofi Music.mp4",
+      "title": "Chill Vibes on a Cozy Shore with Lofi Music",
+      "video_id": "uXAOyApugKw",
+      "url": "https://youtube.com/watch?v=uXAOyApugKw",
+      "scheduled_date": "2026-12-11",
+      "publish_at": "2026-12-11T11:00:00Z",
+      "studio_monetization_url": "https://studio.youtube.com/video/uXAOyApugKw/monetization/ads",
+      "uploaded_at": "2026-12-06T21:07:01Z"
+    }
+  ]
 }
