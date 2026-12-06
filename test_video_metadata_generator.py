@@ -132,12 +132,22 @@ class TestGenerateMetadataViaAgy(unittest.TestCase):
         self.assertIn(str(img_p.resolve()), prompt_arg)
         self.assertIn("--dangerously-skip-permissions", cmd)
         self.assertIn("--model", cmd)
-        self.assertEqual(cmd[cmd.index("--model") + 1], "gemini-3.8-flash-high")
+        self.assertEqual(cmd[cmd.index("--model") + 1], "gemini-4-hydrogen-medium")
         self.assertIn("--effort", cmd)
-        self.assertEqual(cmd[cmd.index("--effort") + 1], "high")
+        self.assertEqual(cmd[cmd.index("--effort") + 1], "medium")
+        self.assertIn("--add-dir", cmd)
+        self.assertEqual(cmd[cmd.index("--add-dir") + 1], str(img_p.resolve().parent))
         self.assertIn("--output-format", cmd)
         self.assertEqual(meta.title, "Beach Lofi")
         self.assertEqual(meta.song_titles, ["T1", "T2"])
+
+    @patch("video_metadata_generator._resolve_agy_binary", return_value=Path("C:/bin/agy.exe"))
+    @patch("subprocess.run")
+    def test_surfaces_stderr_on_nonzero_exit(self, mock_run: MagicMock, _mock_bin: MagicMock) -> None:
+        mock_run.return_value = MagicMock(stdout="", stderr="invalid model selection", returncode=1)
+        with self.assertRaises(RuntimeError) as ctx:
+            generate_metadata_via_agy(Path("preview.jpg"), song_count=2)
+        self.assertIn("invalid model selection", str(ctx.exception))
 
 
 class TestGenerateVideoMetadataOrchestrator(unittest.TestCase):

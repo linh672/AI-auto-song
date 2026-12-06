@@ -22,8 +22,8 @@ _FALLBACK_QUOTES = [
     "Silence is a source of great strength",
 ]
 
-DEFAULT_AGY_MODEL = os.environ.get("ACE_STEP_AGY_MODEL", "gemini-3.8-flash-high")
-DEFAULT_AGY_EFFORT = os.environ.get("ACE_STEP_AGY_EFFORT", "high")
+DEFAULT_AGY_MODEL = os.environ.get("ACE_STEP_AGY_MODEL", "gemini-4-hydrogen-medium")
+DEFAULT_AGY_EFFORT = os.environ.get("ACE_STEP_AGY_EFFORT", "medium")
 DEFAULT_AGY_TIMEOUT = int(os.environ.get("ACE_STEP_AGY_TIMEOUT", "300"))
 
 
@@ -138,10 +138,24 @@ def generate_metadata_via_agy(
         "--dangerously-skip-permissions",
         "--model", model,
         "--effort", effort,
+        "--add-dir", str(rel_img.parent),
         "-p", prompt,
         "--output-format", "text",
     ]
-    result = subprocess.run(cmd, capture_output=True, text=True, check=True, timeout=timeout)
+    result = subprocess.run(
+        cmd,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=timeout,
+    )
+    if result.returncode != 0:
+        details = (result.stderr or result.stdout or "").strip()
+        raise RuntimeError(
+            f"agy CLI exited with code {result.returncode}"
+            + (f": {details}" if details else "")
+        )
     data = extract_json_payload(result.stdout)
     return VideoMetadata(
         title=str(data["title"]),
