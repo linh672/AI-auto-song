@@ -19,7 +19,7 @@ python -m acestep.acestep_v15_pipeline (best)
 & "C:\Program Files\Google\Chrome\Application\chrome.exe" --user-data-dir="C:\FlowBotProfile_Account3" "https://flow.google.com/"
 python create_input.py (best)
 python make_video.py (best) 
-
+python upload_youtube.py upload --channel lofi-main --batch-dir "D:\Archive1"(best)
 
 python -m acestep.acestep_v15_pipeline --batch (best)
 
