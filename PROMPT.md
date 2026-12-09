@@ -124,5 +124,8 @@ Image:
 Keep the exact same girl and facial identity from the reference image, while giving her a completely new, natural pose with a deeply melancholic, sad, and distant expression. Change her outfit to a stylish, edgy, or subtly alluring urban look that fits the mood. Place her in an atmospheric city setting such as an underground subway or a similar lonely urban backdrop. Freely reimagine the dominant color palette and dramatic lighting using rich, moody cinematic hues like blues, reds, purples, or warm golds, ensuring the entire vibe feels somber, lonely, and emotionally poignant. (make sure it use only one main theme color of all picrture)
 
 
+change the girl, the hair color and the pose of the girl and also the text 
+
+
 Video:
 animate the girl as a continuous loop, animate the girl and do not animate the background in a simple way
