@@ -11,6 +11,7 @@ from youtube_uploader.sanitize import (
     MAX_DESCRIPTION_CHARS,
     MAX_TAGS_TOTAL_CHARS,
     MAX_TITLE_CHARS,
+    compact_chapters_to_parts,
     extract_title_tags,
     sanitize_description,
     sanitize_tags,
@@ -72,6 +73,7 @@ def build_lofi_description(
     max_chars: int = MAX_DESCRIPTION_CHARS,
 ) -> tuple[str, int]:
     """Assemble a YouTube-ready description strictly fitting *max_chars*."""
+    chapters = compact_chapters_to_parts(chapters)
     intro_blocks = [b.strip() for b in (greeting, quote) if b and b.strip()]
     footer_text = (footer or "").strip()
     hashtag_line = " ".join(

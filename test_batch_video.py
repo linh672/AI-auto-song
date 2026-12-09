@@ -9,11 +9,18 @@ from typing import Any
 from unittest.mock import MagicMock, call, patch
 
 from batch_video import (
+    BATCH_SIZE,
     _archive_batch_files,
     _list_input_videos,
     _take_batch,
     batch_main,
 )
+from make_video import (
+    DEFAULT_BATCH_SIZE,
+    _build_timeline_txt,
+    compute_timeline_part_count,
+)
+from video_metadata_generator import VideoMetadata
 
 
 class TestListInputVideos(unittest.TestCase):
@@ -317,6 +324,61 @@ class TestBatchMain(unittest.TestCase):
         )
 
         self.assertEqual(mock_main.call_count, 2)
+
+
+class TestBatchSizeAndLargeTimelineParts(unittest.TestCase):
+    """Tests for 300-song batch default and 20-30 part timeline grouping (> 100 songs)."""
+
+    def test_default_batch_size_is_300(self) -> None:
+        self.assertEqual(BATCH_SIZE, 300)
+        self.assertEqual(DEFAULT_BATCH_SIZE, 300)
+
+    def test_compute_timeline_part_count_bounds(self) -> None:
+        self.assertEqual(compute_timeline_part_count(50), 50)
+        self.assertEqual(compute_timeline_part_count(100), 100)
+        self.assertEqual(compute_timeline_part_count(120), 20)
+        self.assertEqual(compute_timeline_part_count(300), 25)
+        self.assertEqual(compute_timeline_part_count(500), 30)
+
+    def test_build_timeline_txt_splits_300_songs_into_25_parts(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            mp3s = [root / f"batch_{i:03d}" / "song.mp3" for i in range(300)]
+            durations = {p: 120.0 for p in mp3s}  # 300 * 2m = 10 hours (36,000s)
+            meta = VideoMetadata(
+                title="10 Hour Cozy Lofi",
+                greeting="Hi my friend.",
+                quote="Stay peaceful.",
+                song_titles=[f"Chapter Vibe {i + 1}" for i in range(25)],
+            )
+            out_path = root / "timeline.txt"
+            _build_timeline_txt(mp3s, durations, out_path, metadata=meta, total_duration=36000.0)
+
+            lines = [ln for ln in out_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+            # 3 header lines + 25 part lines = 28 total
+            self.assertEqual(len(lines), 28)
+            self.assertEqual(lines[0], "10 Hour Cozy Lofi")
+            self.assertEqual(lines[3], "0:00-24:00: Part 1 - Chapter Vibe 1")
+            self.assertEqual(lines[-1], "9:36:00-10:00:00: Part 25 - Chapter Vibe 25")
+
+    def test_build_timeline_txt_keeps_individual_tracks_up_to_100(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            mp3s = [root / f"batch_{i:03d}" / "song.mp3" for i in range(100)]
+            durations = {p: 120.0 for p in mp3s}
+            meta = VideoMetadata(
+                title="100 Song Lofi",
+                greeting="Hi.",
+                quote="Calm.",
+                song_titles=[f"Song {i + 1}" for i in range(100)],
+            )
+            out_path = root / "timeline.txt"
+            _build_timeline_txt(mp3s, durations, out_path, metadata=meta, total_duration=12000.0)
+
+            lines = [ln for ln in out_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+            self.assertEqual(len(lines), 103)
+            self.assertEqual(lines[3], "0:00-2:00: Song 1")
+            self.assertEqual(lines[-1], "3:18:00-3:20:00: Song 100")
 
 
 if __name__ == "__main__":

@@ -8,6 +8,9 @@ MAX_TITLE_CHARS = 100
 MAX_DESCRIPTION_CHARS = 5000
 MAX_TAGS_TOTAL_CHARS = 500
 MAX_SINGLE_TAG_CHARS = 100
+MAX_INDIVIDUAL_CHAPTERS = 100
+MIN_CHAPTER_PARTS = 20
+MAX_CHAPTER_PARTS = 30
 
 _STOPWORDS = frozenset(
     {
@@ -94,3 +97,38 @@ def extract_title_tags(title: str, default_tags: list[str] | None = None) -> lis
         tags.append(f"{words[i]} {words[i + 1]}")
     tags.extend(words)
     return sanitize_tags(tags)
+
+
+def compute_chapter_part_count(chapter_count: int) -> int:
+    """Return exact count if <= 100 songs, else 20-30 evenly grouped parts."""
+    if chapter_count <= MAX_INDIVIDUAL_CHAPTERS:
+        return chapter_count
+    return min(MAX_CHAPTER_PARTS, max(MIN_CHAPTER_PARTS, round(chapter_count / 12)))
+
+
+def compact_chapters_to_parts(chapters: list[str]) -> list[str]:
+    """Group > 100 individual song chapters into 20-30 evenly spaced parts.
+
+    Preserves exact song start timestamps (starting at ``0:00``) so YouTube
+    video chapters span the entire mix without exceeding the 5,000-char limit.
+    """
+    if len(chapters) <= MAX_INDIVIDUAL_CHAPTERS:
+        return list(chapters)
+    part_count = compute_chapter_part_count(len(chapters))
+    base, rem = divmod(len(chapters), part_count)
+    compacted: list[str] = []
+    pos = 0
+    for idx in range(part_count):
+        size = base + (1 if idx < rem else 0)
+        first_line = chapters[pos].strip()
+        pos += size
+        parts = first_line.split(" ", 1)
+        ts = parts[0]
+        title = parts[1].strip() if len(parts) > 1 else ""
+        if title.lower().startswith("part "):
+            compacted.append(f"{ts} {title}")
+        elif title:
+            compacted.append(f"{ts} Part {idx + 1} - {title}")
+        else:
+            compacted.append(f"{ts} Part {idx + 1}")
+    return compacted

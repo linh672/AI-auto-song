@@ -32,7 +32,7 @@ from make_video import (
 )
 from recycle_bin import AUTOMATION_BACKGROUND_DIR, recycle_directory_files
 
-BATCH_SIZE = 100
+BATCH_SIZE = 300
 
 
 def _list_input_videos(input_dir: Path) -> list[Path]:

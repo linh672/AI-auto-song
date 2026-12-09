@@ -337,6 +337,31 @@ def _format_timestamp(seconds: float) -> str:
     return f"{mins}:{secs:02d}"
 
 
+MAX_INDIVIDUAL_TIMELINE_SONGS = 100
+MIN_TIMELINE_PARTS = 20
+MAX_TIMELINE_PARTS = 30
+DEFAULT_BATCH_SIZE = 300
+
+
+def _count_timeline_segments(mp3_files: list[Path]) -> int:
+    """Count consecutive folder-grouped audio segments in *mp3_files*."""
+    count = 0
+    prev_folder: str | None = None
+    for path in mp3_files:
+        folder = path.parent.name
+        if folder != prev_folder:
+            count += 1
+            prev_folder = folder
+    return count
+
+
+def compute_timeline_part_count(segment_count: int) -> int:
+    """Return number of timeline entries: exact songs if <= 100, else 20-30 parts."""
+    if segment_count <= MAX_INDIVIDUAL_TIMELINE_SONGS:
+        return segment_count
+    return min(MAX_TIMELINE_PARTS, max(MIN_TIMELINE_PARTS, round(segment_count / 12)))
+
+
 def _build_timeline_txt(
     mp3_files: list[Path],
     durations: dict[Path, float],
@@ -346,21 +371,10 @@ def _build_timeline_txt(
 ) -> Path:
     """Write a human-readable timeline to *out_path*.
 
-    If *metadata* is provided, the first three lines contain the video title,
-    the warm greeting, and the inspirational quote. Segment titles use the unique
-    song names from *metadata.song_titles*. Otherwise, falls back to batch folder names.
-    If *total_duration* is provided, scales track segments proportionally and guarantees
-    the final timestamp matches *total_duration* to the exact second.
-
-    Args:
-        mp3_files: Ordered list of MP3 paths (same order as concatenation).
-        durations: Mapping of path -> duration in seconds from ffprobe.
-        out_path: Destination file path for ``timeline.txt``.
-        metadata: Optional VideoMetadata with title, greeting, quote, and song titles.
-        total_duration: Optional actual duration of the concatenated audio file.
-
-    Returns:
-        The resolved *out_path* after writing.
+    When there are <= 100 song segments, writes one entry per song. When there
+    are > 100 song segments (e.g., 300-song mixes), groups them evenly into
+    20-30 contiguous parts so the YouTube description stays compact and well
+    under YouTube's 5,000-character limit.
     """
     lines: list[str] = []
     if metadata:
@@ -369,29 +383,48 @@ def _build_timeline_txt(
     sum_probed = sum(durations.get(f, 0.0) for f in mp3_files)
     scale = (total_duration / sum_probed) if (total_duration and sum_probed > 0) else 1.0
 
+    segments: list[tuple[float, float, str]] = []
     cursor = 0.0
     i = 0
-    seg_idx = 0
     while i < len(mp3_files):
         folder_name = mp3_files[i].parent.name
         segment_start = cursor
         seg_duration = 0.0
-        # Accumulate consecutive files from the same folder
         while i < len(mp3_files) and mp3_files[i].parent.name == folder_name:
             seg_duration += durations.get(mp3_files[i], 0.0)
             i += 1
         cursor += seg_duration * scale
         if i >= len(mp3_files) and total_duration:
             cursor = total_duration
-        start_str = _format_timestamp(segment_start)
-        end_str = _format_timestamp(cursor)
-        track_name = (
-            metadata.song_titles[seg_idx]
-            if (metadata and seg_idx < len(metadata.song_titles))
-            else folder_name
-        )
-        lines.append(f"{start_str}-{end_str}: {track_name}")
-        seg_idx += 1
+        segments.append((segment_start, cursor, folder_name))
+
+    if len(segments) <= MAX_INDIVIDUAL_TIMELINE_SONGS:
+        for seg_idx, (seg_start, seg_end, folder_name) in enumerate(segments):
+            track_name = (
+                metadata.song_titles[seg_idx]
+                if (metadata and seg_idx < len(metadata.song_titles))
+                else folder_name
+            )
+            lines.append(f"{_format_timestamp(seg_start)}-{_format_timestamp(seg_end)}: {track_name}")
+    else:
+        part_count = compute_timeline_part_count(len(segments))
+        base, rem = divmod(len(segments), part_count)
+        pos = 0
+        for part_idx in range(part_count):
+            size = base + (1 if part_idx < rem else 0)
+            chunk = segments[pos : pos + size]
+            pos += size
+            part_start, part_end = chunk[0][0], chunk[-1][1]
+            if metadata and part_idx < len(metadata.song_titles):
+                raw_title = metadata.song_titles[part_idx].strip()
+                label = (
+                    raw_title
+                    if raw_title.lower().startswith("part ")
+                    else f"Part {part_idx + 1} - {raw_title}"
+                )
+            else:
+                label = f"Part {part_idx + 1}"
+            lines.append(f"{_format_timestamp(part_start)}-{_format_timestamp(part_end)}: {label}")
 
     out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return out_path
@@ -1168,8 +1201,8 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--batch-size",
         type=int,
-        default=100,
-        help="Number of audio files per video in batch mode (default: 100).",
+        default=DEFAULT_BATCH_SIZE,
+        help=f"Number of audio files per video in batch mode (default: {DEFAULT_BATCH_SIZE}).",
     )
     parser.add_argument(
         "--no-intro-overlay",
@@ -1286,8 +1319,10 @@ def main(
     preview_path = effective_output_dir / "preview.jpg"
     if not preview_path.exists():
         extract_video_frame(input_video, preview_path, duration=video_duration)
+    raw_segment_count = _count_timeline_segments(mp3_files)
+    timeline_entry_count = compute_timeline_part_count(raw_segment_count)
     metadata = generate_video_metadata(
-        preview_path, song_count=len(mp3_files), video_duration=video_duration
+        preview_path, song_count=timeline_entry_count, video_duration=video_duration
     )
 
     # Write timeline.txt into the output directory (= batch_dir in batch mode)
