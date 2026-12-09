@@ -1,7 +1,7 @@
 {
   "schema": "acestep-youtube-schedule-memory-v1",
   "channel_slug": "lofi-main",
-  "latest_scheduled_date": "2026-12-11",
+  "latest_scheduled_date": "2026-12-13",
   "publish_hour": 12,
   "publish_minute": 0,
   "timezone": "local",
@@ -16,6 +16,28 @@
       "publish_at": "2026-12-11T11:00:00Z",
       "studio_monetization_url": "https://studio.youtube.com/video/uXAOyApugKw/monetization/ads",
       "uploaded_at": "2026-12-06T21:07:01Z"
+    },
+    {
+      "batch_name": "campfire_black_dog_sleeping_rain_loop_10s_batch_1796684936",
+      "video_file": "Sleeping Black Dog by a Rainy Forest Campfire with Lofi Music.mp4",
+      "title": "Sleeping Black Dog by a Rainy Forest Campfire with Lofi Music",
+      "video_id": "W7UQk3yVrTA",
+      "url": "https://youtube.com/watch?v=W7UQk3yVrTA",
+      "scheduled_date": "2026-12-12",
+      "publish_at": "2026-12-12T11:00:00Z",
+      "studio_monetization_url": "https://studio.youtube.com/video/W7UQk3yVrTA/monetization/ads",
+      "uploaded_at": "2026-12-07T23:41:34Z"
+    },
+    {
+      "batch_name": "yule_cat_village_v3_asmr_loop_10s_batch_1796747528",
+      "video_file": "Giant Yule Cat Watching Over a Snowy Village with Lofi Music.mp4",
+      "title": "Giant Yule Cat Watching Over a Snowy Village with Lofi Music",
+      "video_id": "VwJUgs8KofA",
+      "url": "https://youtube.com/watch?v=VwJUgs8KofA",
+      "scheduled_date": "2026-12-13",
+      "publish_at": "2026-12-13T11:00:00Z",
+      "studio_monetization_url": "https://studio.youtube.com/video/VwJUgs8KofA/monetization/ads",
+      "uploaded_at": "2026-12-08T17:43:14Z"
     }
   ]
 }
