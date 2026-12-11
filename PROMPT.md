@@ -128,4 +128,4 @@ change the girl, the hair color and the pose of the girl and also the text
 
 
 Video:
-animate the girl as a continuous loop, animate the girl and do not animate the background in a simple way
+amimate this picture in a realistic way as a continous loop lock the angle of the camera donot zoomin  or zoom out
