@@ -1,7 +1,7 @@
 {
   "schema": "acestep-youtube-schedule-memory-v1",
   "channel_slug": "lofi-main",
-  "latest_scheduled_date": "2026-12-15",
+  "latest_scheduled_date": "2026-12-20",
   "publish_hour": 12,
   "publish_minute": 0,
   "timezone": "local",
@@ -60,6 +60,61 @@
       "publish_at": "2026-12-15T11:00:00Z",
       "studio_monetization_url": "https://studio.youtube.com/video/-542yHe0mnw/monetization/ads",
       "uploaded_at": "2026-12-12T00:06:56Z"
+    },
+    {
+      "batch_name": "Animate_cat_picture_realistically_a34accc8_batch_1797276437",
+      "video_file": "Sleepy Orange Tabby Cat Napping on a Cozy Mat with Lofi Music.mp4",
+      "title": "Sleepy Orange Tabby Cat Napping on a Cozy Mat with Lofi Music",
+      "video_id": "ForvUbkIf2M",
+      "url": "https://youtube.com/watch?v=ForvUbkIf2M",
+      "scheduled_date": "2026-12-16",
+      "publish_at": "2026-12-16T11:00:00Z",
+      "studio_monetization_url": "https://studio.youtube.com/video/ForvUbkIf2M/monetization/ads",
+      "uploaded_at": "2026-12-14T21:10:35Z"
+    },
+    {
+      "batch_name": "Animate_picture_as_continuous_loop_39960557_batch_1797277033",
+      "video_file": "Crying Anime Girl Under a Starry Night Sky with Lofi Music.mp4",
+      "title": "Crying Anime Girl Under a Starry Night Sky with Lofi Music",
+      "video_id": "UKMhs3tge0U",
+      "url": "https://youtube.com/watch?v=UKMhs3tge0U",
+      "scheduled_date": "2026-12-17",
+      "publish_at": "2026-12-17T11:00:00Z",
+      "studio_monetization_url": "https://studio.youtube.com/video/UKMhs3tge0U/monetization/ads",
+      "uploaded_at": "2026-12-14T21:56:01Z"
+    },
+    {
+      "batch_name": "Animate_picture_as_continuous_loop_f54bb589_batch_1797277541",
+      "video_file": "Chill Pink-Haired Girl on a Late Night Subway with Lofi Music.mp4",
+      "title": "Chill Pink-Haired Girl on a Late Night Subway with Lofi Music",
+      "video_id": "pptXYfpBLCE",
+      "url": "https://youtube.com/watch?v=pptXYfpBLCE",
+      "scheduled_date": "2026-12-18",
+      "publish_at": "2026-12-18T11:00:00Z",
+      "studio_monetization_url": "https://studio.youtube.com/video/pptXYfpBLCE/monetization/ads",
+      "uploaded_at": "2026-12-14T22:40:37Z"
+    },
+    {
+      "batch_name": "Animate_picture_as_pixel_art_02b80d74_batch_1797277957",
+      "video_file": "Cool Orange Cat Lounging on a Yacht with Lofi Music.mp4",
+      "title": "Cool Orange Cat Lounging on a Yacht with Lofi Music",
+      "video_id": "zkFN8cLemJ0",
+      "url": "https://youtube.com/watch?v=zkFN8cLemJ0",
+      "scheduled_date": "2026-12-19",
+      "publish_at": "2026-12-19T11:00:00Z",
+      "studio_monetization_url": "https://studio.youtube.com/video/zkFN8cLemJ0/monetization/ads",
+      "uploaded_at": "2026-12-14T23:29:25Z"
+    },
+    {
+      "batch_name": "Animate_picture_into_pixel_art_51fd94a9_batch_1797278401",
+      "video_file": "Chill Cat Floating in a Sunny Pool with Lofi Music.mp4",
+      "title": "Chill Cat Floating in a Sunny Pool with Lofi Music",
+      "video_id": "X7b5oV8rxJo",
+      "url": "https://youtube.com/watch?v=X7b5oV8rxJo",
+      "scheduled_date": "2026-12-20",
+      "publish_at": "2026-12-20T11:00:00Z",
+      "studio_monetization_url": "https://studio.youtube.com/video/X7b5oV8rxJo/monetization/ads",
+      "uploaded_at": "2026-12-15T00:16:00Z"
     }
   ]
 }
