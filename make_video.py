@@ -70,11 +70,22 @@ from background_sound import (
     find_background_sound,
     mix_background_sound,
 )
+from hook_scene import (
+    DEFAULT_HOOK_SCENE_DIR,
+    build_hook_and_loop_mux_cmd,
+    build_hook_normalize_cmd,
+    build_super_chunk_cmd,
+    compute_loop_plan,
+    find_hook_scene,
+    normalize_hook_for_long_video,
+    write_hook_loop_concat_list,
+)
 from long_video import (
     DEFAULT_FADE_TO_BLACK_SECONDS,
     TAIL_EPSILON_SECONDS,
     build_long_video_with_audio,
     is_long_video,
+    probe_video_stream_info,
     select_songs_for_duration,
 )
 from watermark_clean import strip_container_metadata
@@ -91,6 +102,7 @@ from video_metadata_generator import (
 ROOT_DIR = Path(__file__).parent.resolve()
 GRADIO_OUTPUTS_DIR = ROOT_DIR / "gradio_outputs"
 INPUT_DIR = ROOT_DIR / "input"
+HOOK_SCENE_DIR = DEFAULT_HOOK_SCENE_DIR
 OUTPUT_DIR = ROOT_DIR / "output"
 ARCHIVE_DIR = Path(r"D:\Archive1")
 
@@ -935,6 +947,110 @@ def _build_video_cmd(
     return cmd
 
 
+def _prepare_hook_video(
+    hook_video: Path,
+    ready_video: Path,
+    work_dir: Path,
+    encoder: str,
+    hook_duration: float,
+) -> tuple[Path, float]:
+    """Strip metadata, optionally enhance, and normalize a visual-only hook clip.
+
+    Ensures exact width, height, frame rate, GOP, and pixel format parity with
+    *ready_video* so stream-copy concatenation plays once cleanly before looping.
+    """
+    work_dir.mkdir(parents=True, exist_ok=True)
+    meta_clean = strip_container_metadata(hook_video, work_dir / f"meta_clean_{hook_video.name}")
+    target_w, target_h = _probe_resolution(ready_video)
+    target_fps = _probe_frame_rate(ready_video)
+    ai_enhanced = _enhance_video_with_realesrgan(
+        video_path=meta_clean,
+        out_path=work_dir / f"enhanced_{hook_video.name}",
+        encoder=encoder,
+        duration=hook_duration,
+    )
+    normalized = work_dir / f"hook_ready_{hook_video.stem}.mp4"
+    cmd = build_hook_normalize_cmd(
+        hook_path=ai_enhanced,
+        out_path=normalized,
+        width=target_w,
+        height=target_h,
+        fps=target_fps,
+        encoder=encoder,
+        nvenc_preset=NVENC_PRESET,
+        nvenc_tune=NVENC_TUNE,
+        cpu_threads=CPU_THREADS,
+    )
+    if hook_duration > 0:
+        _run_ffmpeg_with_progress(cmd, total_seconds=hook_duration, desc=f"      Preparing hook ({encoder})")
+    else:
+        _run_ffmpeg(cmd, "Hook video normalization")
+    actual_duration = _probe_duration(normalized) if normalized.is_file() else hook_duration
+    return normalized, actual_duration
+
+
+def _mux_hook_and_loop_video(
+    ready_hook: Path,
+    ready_loop: Path,
+    audio_path: Path,
+    out_path: Path,
+    tmp_path: Path,
+    total_duration: float,
+    hook_duration: float,
+    loop_duration: float,
+) -> None:
+    """Mux a single non-looping hook clip followed by looped main video with audio."""
+    hook_ts = tmp_path / "hook_source.ts"
+    loop_ts = tmp_path / "loop_source.ts"
+    _remux_to_ts(ready_hook, hook_ts)
+    _remux_to_ts(ready_loop, loop_ts)
+
+    effective_loop_duration = loop_duration
+    if loop_ts.is_file():
+        try:
+            probed_loop = _probe_duration(loop_ts)
+            if probed_loop > 0:
+                effective_loop_duration = (
+                    min(loop_duration, probed_loop) if loop_duration > 0 else probed_loop
+                )
+        except (OSError, RuntimeError, ValueError):
+            pass
+
+    chunk_repeats, full_chunks, remainder = compute_loop_plan(
+        total_duration=total_duration,
+        hook_duration=hook_duration,
+        loop_duration=effective_loop_duration,
+    )
+    chunk_ts: Path | None = None
+    if chunk_repeats > 0 and full_chunks > 0:
+        chunk_ts = tmp_path / "loop_chunk.ts"
+        _run_ffmpeg(
+            build_super_chunk_cmd(loop_ts, chunk_ts, chunk_repeats),
+            "Build loop super-chunk",
+        )
+
+    concat_list = write_hook_loop_concat_list(
+        list_path=tmp_path / "video_concat.txt",
+        hook_ts=hook_ts,
+        loop_ts=loop_ts,
+        loop_chunk_ts=chunk_ts,
+        full_chunks=full_chunks,
+        remainder_loops=remainder,
+    )
+    cmd = build_hook_and_loop_mux_cmd(
+        concat_list=concat_list,
+        audio=audio_path,
+        out_path=out_path,
+        total_seconds=total_duration,
+        cpu_threads=CPU_THREADS,
+    )
+    _run_ffmpeg_with_progress(
+        cmd,
+        total_seconds=total_duration,
+        desc="      Hook + loop stream copy & mux",
+    )
+
+
 def _parse_time_str(time_str: str) -> float | None:
     """Parse HH:MM:SS.micro into seconds.
 
@@ -1135,14 +1251,16 @@ def archive_sources(
     mp3_files: list[Path],
     gradio_outputs_dir: Path = GRADIO_OUTPUTS_DIR,
     archive_dir: Path = ARCHIVE_DIR,
+    hook_video: Path | None = None,
 ) -> tuple[Path | None, list[Path]]:
-    """Move the input video and used gradio_outputs batch folders to archive_dir.
+    """Move the input video, optional hook video, and used batch folders to archive_dir.
 
     Args:
         input_video: Path to the input video file used.
         mp3_files: List of all MP3 file paths used to create the audio track.
         gradio_outputs_dir: Root gradio_outputs directory.
         archive_dir: Destination archive directory.
+        hook_video: Optional opening hook scene video to archive alongside input.
 
     Returns:
         Tuple of (archived_input_video_path, list_of_archived_batch_paths).
@@ -1151,10 +1269,13 @@ def archive_sources(
     archived_video: Path | None = None
     archived_batches: list[Path] = []
 
-    # 1. Move input video
+    # 1. Move input video (and optional hook scene into hook_scene/)
     if input_video.is_file():
         archived_video = _safe_move_to_archive(input_video, archive_dir)
         print(f"      Archived video : {input_video.name} -> {archived_video.name}")
+    if hook_video is not None and hook_video.is_file():
+        archived_hook = _safe_move_to_archive(hook_video, archive_dir / "hook_scene")
+        print(f"      Archived hook  : {hook_video.name} -> hook_scene/{archived_hook.name}")
 
     # 2. Identify and move top-level batch folders/files under gradio_outputs_dir
     seen_items: set[Path] = set()
@@ -1225,6 +1346,11 @@ def _parse_args() -> argparse.Namespace:
         action="store_true",
         help="Skip moving files in automation/background/ to the Recycle Bin after completion.",
     )
+    parser.add_argument(
+        "--no-hook-scene",
+        action="store_true",
+        help="Skip prepending opening hook scene video from hook-scene/.",
+    )
     return parser.parse_args()
 
 
@@ -1236,6 +1362,9 @@ def main(
     bg_sound_enabled: bool = True,
     bg_sound_dir: Path = DEFAULT_BACKGROUND_SOUND_DIR,
     bg_sound_volume: float = DEFAULT_BACKGROUND_SOUND_VOLUME,
+    hook_scene_enabled: bool = True,
+    hook_scene_dir: Path = HOOK_SCENE_DIR,
+    hook_video: Path | None = None,
     input_video: Path | None = None,
     mp3_files: list[Path] | None = None,
     output_dir: Path | None = None,
@@ -1246,6 +1375,9 @@ def main(
         step_3_enabled: Whether to run visible-mark and SynthID cleanup in step 3.
         archive_enabled: Whether to move used inputs to archive after rendering.
         intro_overlay_enabled: Whether to bake typewriter intro quote overlay into video.
+        hook_scene_enabled: Whether to prepend a one-time opening hook scene from hook-scene/.
+        hook_scene_dir: Directory searched for hook scene videos when hook_video is None.
+        hook_video: Specific hook scene video path. Auto-discovered from hook_scene_dir if None.
         input_video: Specific input video path. Auto-discovered from input/ if None.
         mp3_files: Specific list of audio files. Auto-collected from gradio_outputs/ if None.
         output_dir: Output directory for the final MP4. Defaults to output/ if None.
@@ -1283,10 +1415,19 @@ def main(
     else:
         print(f"\n[1/6] Using {len(mp3_files)} pre-selected audio file(s).")
 
-    # Probe input video and all MP3s in PARALLEL
+    # Probe input video, optional hook scene, and all MP3s in PARALLEL
     if input_video is None:
         input_video = _find_input_video(INPUT_DIR)
+    active_hook_video: Path | None = None
+    if hook_scene_enabled:
+        active_hook_video = (
+            hook_video
+            if hook_video is not None
+            else find_hook_scene(hook_scene_dir, input_video=input_video)
+        )
     all_probe_targets = mp3_files + [input_video]
+    if active_hook_video is not None:
+        all_probe_targets.append(active_hook_video)
     print(f"      Probing {len(all_probe_targets)} files in parallel"
           f" ({min(len(all_probe_targets), CPU_THREADS)} workers)...")
     t0 = time.perf_counter()
@@ -1294,15 +1435,27 @@ def main(
     probe_secs = time.perf_counter() - t0
 
     video_duration = durations[input_video]
+    hook_duration = 0.0
+    if active_hook_video is not None:
+        hook_duration = (
+            durations[active_hook_video]
+            if active_hook_video in durations
+            else _probe_duration(active_hook_video)
+        )
+        print(
+            f"      Hook scene   : {active_hook_video.name}  "
+            f"[{_format_seconds(hook_duration)}] (plays once at start, visual-only)"
+        )
     long_video_mode = is_long_video(video_duration)
     if long_video_mode and auto_collected_mp3s:
+        target_visual_duration = video_duration + hook_duration
         selected_mp3s, selected_dur = select_songs_for_duration(
-            mp3_files, durations, video_duration
+            mp3_files, durations, target_visual_duration
         )
-        if not selected_mp3s or selected_dur < video_duration:
+        if not selected_mp3s or selected_dur < target_visual_duration:
             raise RuntimeError(
                 f"Insufficient audio ({_format_seconds(selected_dur)}) to cover long video "
-                f"{input_video.name} ({_format_seconds(video_duration)})."
+                f"{input_video.name} ({_format_seconds(target_visual_duration)})."
             )
         mp3_files = selected_mp3s
         print(
@@ -1343,12 +1496,32 @@ def main(
         upscaled_video = tmp_path / f"upscaled_1080p_{input_video.name}"
         enhanced_video = tmp_path / f"enhanced_1080p_{input_video.name}"
 
+        ready_hook_video: Path | None = None
+        ready_hook_duration = 0.0
         if long_video_mode:
             print(
                 f"\n[2-4/6] Long video (> 1h: {_format_seconds(video_duration)}) -- "
                 "keeping original video untouched (skipping metadata strip, upscale, and looping)."
             )
             ready_video = input_video
+            if active_hook_video is not None:
+                print(f"      Preparing hook scene ({active_hook_video.name}) to match long video...")
+                hook_work_dir = tmp_path / "hook_work"
+                hook_work_dir.mkdir(exist_ok=True)
+                hook_clean = strip_container_metadata(
+                    active_hook_video, hook_work_dir / f"meta_clean_{active_hook_video.name}"
+                )
+                long_info = probe_video_stream_info(input_video)
+                ready_hook_video = normalize_hook_for_long_video(
+                    hook_clean,
+                    long_info,
+                    hook_work_dir / f"hook_long_{active_hook_video.stem}.mp4",
+                )
+                ready_hook_duration = (
+                    _probe_duration(ready_hook_video)
+                    if ready_hook_video.is_file()
+                    else hook_duration
+                )
         else:
             # 2. Strip container metadata (C2PA / XMP / EXIF / atoms)
             print("\n[2/6] Stripping container metadata (C2PA / XMP / provenance atoms)...")
@@ -1386,6 +1559,17 @@ def main(
             )
             if ready_video != clean_stage_video:
                 print(f"      Video preparation finished in {time.perf_counter() - t_up:.1f}s")
+            if active_hook_video is not None:
+                t_hook = time.perf_counter()
+                print(f"      Preparing hook scene ({active_hook_video.name}) to match main video...")
+                ready_hook_video, ready_hook_duration = _prepare_hook_video(
+                    hook_video=active_hook_video,
+                    ready_video=ready_video,
+                    work_dir=tmp_path / "hook_work",
+                    encoder=encoder,
+                    hook_duration=hook_duration,
+                )
+                print(f"      Hook preparation finished in {time.perf_counter() - t_hook:.1f}s")
 
         # 5. Concatenate audio (+ optional calming rain background sound)
         print(f"\n[5/6] Concatenating {len(mp3_files)} audio file(s) ({_format_seconds(total_mp3_duration)} total)...")
@@ -1427,11 +1611,14 @@ def main(
         final_output = effective_output_dir / f"{safe_title}.mp4"
         t2 = time.perf_counter()
         if long_video_mode:
-            tail_gap = total_duration - video_duration
+            effective_visual = video_duration + ready_hook_duration
+            tail_gap = total_duration - effective_visual
             print(
                 f"\n[6/6] Long video ({_format_seconds(video_duration)}) + audio "
                 f"({_format_seconds(total_duration)}) [untouched stream copy]"
             )
+            if ready_hook_video is not None and active_hook_video is not None:
+                print(f"      Hook scene   : {active_hook_video.name} ({_format_seconds(ready_hook_duration)} once at start)")
             print(f"      Source video : {input_video.name} (original untouched)")
             print(f"      Audio stream : copy ({audio_codec_desc})")
             if tail_gap > TAIL_EPSILON_SECONDS:
@@ -1443,6 +1630,10 @@ def main(
             print(f"      Target video : {final_output.name}")
             tmp_final = effective_output_dir / f".tmp_{safe_title}.mp4"
             try:
+                long_kwargs: dict[str, object] = {}
+                if ready_hook_video is not None:
+                    long_kwargs["hook_video"] = ready_hook_video
+                    long_kwargs["hook_duration"] = ready_hook_duration
                 build_long_video_with_audio(
                     input_video=input_video,
                     audio_path=concat_audio_path,
@@ -1451,11 +1642,41 @@ def main(
                     audio_duration=total_duration,
                     tmp_dir=tmp_path,
                     runner=_run_ffmpeg_with_progress,
+                    **long_kwargs,
                 )
                 tmp_final.replace(final_output)
             except Exception:
                 tmp_final.unlink(missing_ok=True)
                 raise
+        elif ready_hook_video is not None and active_hook_video is not None:
+            baseline_output = tmp_path / "baseline_full.mp4"
+            remaining_after_hook = max(0.0, total_duration - ready_hook_duration)
+            loop_plays = (
+                int(remaining_after_hook / video_duration) + 1
+                if remaining_after_hook > 0 and video_duration > 0
+                else 0
+            )
+            print(
+                f"\n[6/6] Hook scene ({_format_seconds(ready_hook_duration)} once) + "
+                f"loop video ({_format_seconds(video_duration)} x~{loop_plays}) + merge audio (stream copy)"
+            )
+            print(f"      Hook scene   : {active_hook_video.name} (plays once at start, visual-only)")
+            print(f"      Source video : {ready_video.name} (loops after hook)")
+            print("      Video stream : copy (lossless, instant via MPEG-TS concat)")
+            print(f"      Audio stream : copy ({audio_codec_desc})")
+            print(f"      Target video : {final_output.name}")
+
+            _mux_hook_and_loop_video(
+                ready_hook=ready_hook_video,
+                ready_loop=ready_video,
+                audio_path=concat_audio_path,
+                out_path=baseline_output,
+                tmp_path=tmp_path,
+                total_duration=total_duration,
+                hook_duration=ready_hook_duration,
+                loop_duration=video_duration,
+            )
+            shutil.move(str(baseline_output), str(final_output))
         else:
             baseline_output = tmp_path / "baseline_full.mp4"
             print(f"\n[6/6] Loop video ({_format_seconds(video_duration)} x~{plays}) + merge audio (stream copy - zero re-encode)")
@@ -1498,6 +1719,7 @@ def main(
             mp3_files=mp3_files,
             gradio_outputs_dir=GRADIO_OUTPUTS_DIR,
             archive_dir=ARCHIVE_DIR,
+            hook_video=active_hook_video,
         )
 
     print("=" * 60)
@@ -1515,6 +1737,7 @@ if __name__ == "__main__":
             bg_sound_enabled=not args.no_bg_sound,
             bg_sound_volume=args.bg_sound_volume,
             recycle_backgrounds=not args.no_recycle_backgrounds,
+            hook_scene_enabled=not args.no_hook_scene,
         )
     except (FileNotFoundError, RuntimeError) as exc:
         print(f"\n[ERROR] {exc}", file=sys.stderr)

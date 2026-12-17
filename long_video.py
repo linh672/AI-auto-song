@@ -161,35 +161,31 @@ def build_long_video_with_audio(
     video_duration: float, audio_duration: float, tmp_dir: Path,
     *, fade_duration: float = DEFAULT_FADE_TO_BLACK_SECONDS,
     runner: Callable[[list[str], float, str], None] | None = None,
+    hook_video: Path | None = None, hook_duration: float = 0.0,
 ) -> Path:
-    """Mux untouched *input_video* with *audio_path*, appending faded black if needed."""
-    tail_duration = audio_duration - video_duration
-    if tail_duration > TAIL_EPSILON_SECONDS:
+    """Mux untouched *input_video* with *audio_path*, with optional hook and black tail."""
+    effective_video_duration = video_duration + (hook_duration if hook_video is not None else 0.0)
+    tail_duration = audio_duration - effective_video_duration
+    needs_tail = tail_duration > TAIL_EPSILON_SECONDS
+    if hook_video is not None or needs_tail:
         tmp_dir.mkdir(parents=True, exist_ok=True)
         info = probe_video_stream_info(input_video)
-        last_frame = tmp_dir / "long_video_last_frame.png"
-        has_frame = extract_last_frame(input_video, last_frame, video_duration)
-        tail_mp4 = tmp_dir / "faded_black_tail.mp4"
-        render_faded_black_tail(info, last_frame if has_frame else None, tail_mp4, tail_duration, fade_duration=fade_duration)
+        parts: list[Path] = [hook_video, input_video] if hook_video is not None else [input_video]
+        if needs_tail:
+            last_frame = tmp_dir / "long_video_last_frame.png"
+            has_frame = extract_last_frame(input_video, last_frame, video_duration)
+            tail_mp4 = render_faded_black_tail(info, last_frame if has_frame else None, tmp_dir / "faded_black_tail.mp4", tail_duration, fade_duration=fade_duration)
+            parts.append(tail_mp4)
         list_file = tmp_dir / "long_video_concat.txt"
-        list_file.write_text(_concat_line(input_video) + _concat_line(tail_mp4), encoding="utf-8")
-        cmd = [
-            "ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(list_file),
-            "-i", str(audio_path), "-map", "0:v:0", "-map", "1:a:0",
-            "-c:v", "copy", "-c:a", "copy", "-video_track_timescale", info.timescale,
-            "-movflags", "+faststart", str(out_path),
-        ]
-        desc = "      Stream-copy long video + faded-black tail"
+        list_file.write_text("".join(_concat_line(p) for p in parts), encoding="utf-8")
+        cmd = ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(list_file), "-i", str(audio_path), "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "copy", "-video_track_timescale", info.timescale, "-movflags", "+faststart", str(out_path)]
+        desc = "      Stream-copy hook + long video" if hook_video is not None else "      Stream-copy long video + faded-black tail"
     else:
-        cmd = [
-            "ffmpeg", "-y", "-i", str(input_video), "-i", str(audio_path),
-            "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "copy",
-            "-movflags", "+faststart", str(out_path),
-        ]
+        cmd = ["ffmpeg", "-y", "-i", str(input_video), "-i", str(audio_path), "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "copy", "-movflags", "+faststart", str(out_path)]
         desc = "      Stream-copy long video + audio mux"
 
     if runner is not None:
-        runner(cmd, max(video_duration, audio_duration), desc)
+        runner(cmd, max(effective_video_duration, audio_duration), desc)
     else:
         res = subprocess.run(cmd, capture_output=True, text=True)
         if res.returncode != 0:

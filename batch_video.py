@@ -14,6 +14,11 @@ import time
 from pathlib import Path
 
 from background_sound import DEFAULT_BACKGROUND_SOUND_VOLUME
+from hook_scene import (
+    DEFAULT_HOOK_SCENE_DIR,
+    list_hook_scenes,
+    pair_hook_scenes,
+)
 from long_video import (
     is_long_video,
     probe_video_duration_safe,
@@ -52,17 +57,22 @@ def _archive_batch_files(
     used_audio: list[Path],
     batch_dir: Path,
     gradio_outputs_dir: Path = GRADIO_OUTPUTS_DIR,
+    hook_video: Path | None = None,
 ) -> None:
-    """Move used input video and audio folders into the batch archive.
+    """Move used input video, optional hook video, and audio folders into the batch archive.
 
     Args:
         input_video: Source video file to archive.
         used_audio: Audio files consumed by this batch.
         batch_dir: Destination archive directory for this batch.
         gradio_outputs_dir: Directory containing generated audio files.
+        hook_video: Optional opening hook scene video consumed by this batch.
     """
     _safe_move_to_archive(input_video, batch_dir)
     print(f"      Archived video  : {input_video.name}")
+    if hook_video is not None and hook_video.is_file():
+        archived_hook = _safe_move_to_archive(hook_video, batch_dir / "hook_scene")
+        print(f"      Archived hook   : {hook_video.name} -> hook_scene/{archived_hook.name}")
 
     audio_dst = batch_dir / "used_audio"
     audio_dst.mkdir(parents=True, exist_ok=True)
@@ -120,6 +130,7 @@ def _parse_batch_args() -> argparse.Namespace:
         help=f"Volume multiplier for background ambient sound (default: {DEFAULT_BACKGROUND_SOUND_VOLUME}).",
     )
     parser.add_argument("--no-recycle-backgrounds", action="store_true", help="Skip recycling automation/background/ files after completion.")
+    parser.add_argument("--no-hook-scene", action="store_true", help="Skip prepending opening hook scene videos from hook-scene/.")
     return parser.parse_args()
 
 
@@ -131,6 +142,8 @@ def batch_main(
     bg_sound_enabled: bool = True,
     bg_sound_volume: float = DEFAULT_BACKGROUND_SOUND_VOLUME,
     recycle_backgrounds: bool = False,
+    hook_scene_enabled: bool = True,
+    hook_scene_dir: Path = DEFAULT_HOOK_SCENE_DIR,
     background_dir: Path = AUTOMATION_BACKGROUND_DIR,
     input_dir: Path = INPUT_DIR,
     gradio_outputs_dir: Path = GRADIO_OUTPUTS_DIR,
@@ -153,7 +166,12 @@ def batch_main(
         print("\n[INFO] No audio files found in gradio_outputs/. Nothing to do.")
         return
 
+    hooks = list_hook_scenes(hook_scene_dir) if hook_scene_enabled else []
+    hook_by_video = pair_hook_scenes(videos, hooks)
+
     print(f"\n  Input videos : {len(videos)}")
+    if hooks:
+        print(f"  Hook scenes  : {len(hooks)}")
     print(f"  Audio files  : {len(audio_pool)}")
     print(f"  Batch size   : {batch_size}")
     max_batches = len(audio_pool) // batch_size
@@ -163,18 +181,25 @@ def batch_main(
     failed = 0
     audio_durations: dict[Path, float] | None = None
     for idx, video in enumerate(videos, 1):
+        paired_hook = hook_by_video.get(video)
         video_duration = probe_video_duration_safe(video, _probe_duration)
         if is_long_video(video_duration):
             assert video_duration is not None
+            hook_dur = (
+                probe_video_duration_safe(paired_hook, _probe_duration) or 0.0
+                if paired_hook is not None
+                else 0.0
+            )
+            target_duration = video_duration + hook_dur
             if audio_durations is None:
                 audio_durations = _probe_durations_parallel(audio_pool)
             batch_audio, selected_duration = select_songs_for_duration(
-                audio_pool, audio_durations, video_duration
+                audio_pool, audio_durations, target_duration
             )
-            if not batch_audio or selected_duration < video_duration:
+            if not batch_audio or selected_duration < target_duration:
                 print(
                     f"[WARN] Only {_format_seconds(selected_duration)} of audio remains "
-                    f"(need >= {_format_seconds(video_duration)} for {video.name}). Skipping long video."
+                    f"(need >= {_format_seconds(target_duration)} for {video.name}). Skipping long video."
                 )
                 continue
             del audio_pool[:len(batch_audio)]
@@ -195,6 +220,8 @@ def batch_main(
 
         print("-" * 60)
         print(f"  BATCH {idx}/{len(videos)}: {video.name}")
+        if paired_hook is not None:
+            print(f"  Hook scene   : {paired_hook.name} (plays once at start)")
         if mode_label:
             print(f"  Mode         : {mode_label}")
         print(f"  Audio files  : {len(batch_audio)} (pool remaining: {len(audio_pool)})")
@@ -208,6 +235,8 @@ def batch_main(
                 intro_overlay_enabled=intro_overlay_enabled,
                 bg_sound_enabled=bg_sound_enabled,
                 bg_sound_volume=bg_sound_volume,
+                hook_scene_enabled=paired_hook is not None,
+                hook_video=paired_hook,
                 input_video=video,
                 mp3_files=batch_audio,
                 output_dir=batch_dir,
@@ -220,7 +249,13 @@ def batch_main(
             continue
 
         try:
-            _archive_batch_files(video, batch_audio, batch_dir, gradio_outputs_dir=gradio_outputs_dir)
+            _archive_batch_files(
+                video,
+                batch_audio,
+                batch_dir,
+                gradio_outputs_dir=gradio_outputs_dir,
+                hook_video=paired_hook,
+            )
         except OSError as exc:
             print(f"\n[WARN] Archive step had errors: {exc}", file=sys.stderr)
 
@@ -251,5 +286,6 @@ if __name__ == "__main__":
         bg_sound_enabled=not args.no_bg_sound,
         bg_sound_volume=args.bg_sound_volume,
         recycle_backgrounds=not args.no_recycle_backgrounds,
+        hook_scene_enabled=not args.no_hook_scene,
     )
 
