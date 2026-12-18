@@ -390,7 +390,11 @@ def _build_timeline_txt(
     """
     lines: list[str] = []
     if metadata:
-        lines.extend([metadata.title, metadata.greeting, metadata.quote])
+        lines.extend(
+            entry
+            for entry in (metadata.title, metadata.greeting, metadata.quote)
+            if entry and entry.strip()
+        )
 
     sum_probed = sum(durations.get(f, 0.0) for f in mp3_files)
     scale = (total_duration / sum_probed) if (total_duration and sum_probed > 0) else 1.0

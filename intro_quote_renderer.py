@@ -4,11 +4,16 @@
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass
+from itertools import takewhile
 from pathlib import Path
 from typing import BinaryIO
 
 from PIL import Image, ImageDraw, ImageFont
+
+_GREETING_OPENER_RE = re.compile(r"^(.+?)(?:\s*(\.\.\.|[—–])\s*|\s+-\s+|([,.:!])\s+)(.+)$")
+_TIMESTAMP_LINE_RE = re.compile(r"^\d+:\d{2}")
 
 
 @dataclass
@@ -25,28 +30,22 @@ class TypewriterConfig:
 
 
 def parse_timeline_intro(content: str) -> tuple[str, str, str, str]:
-    """Parse title, text1, greeting remainder, and quote from timeline.txt content.
+    """Parse title, opening phrase, greeting remainder, and quote from timeline.txt text."""
+    non_empty = (line.strip() for line in content.splitlines() if line.strip())
+    headers = list(takewhile(lambda ln: not _TIMESTAMP_LINE_RE.match(ln), non_empty))
+    title = headers[0] if headers else ""
+    line2 = headers[1] if len(headers) > 1 else ""
+    line3 = headers[2] if len(headers) > 2 else ""
 
-    Args:
-        content: Raw text content of timeline.txt.
+    match = _GREETING_OPENER_RE.match(line2)
+    if match:
+        head, rest = match.group(1).strip(), match.group(4).strip()
+        delim = match.group(2) or match.group(3) or ""
+        if head and rest and len(head) <= 28 and len(head.split()) <= 4:
+            text1 = f"{head}!" if delim == "!" else f"{head}..."
+            return title, text1, rest, line3
 
-    Returns:
-        Tuple of (title, text1, text2_greeting, text2_quote).
-    """
-    lines = [line.strip() for line in content.strip().splitlines() if line.strip()]
-    title = lines[0] if lines else "Chill Dog with Lofi Music"
-    line2 = lines[1] if len(lines) > 1 else "Hi my friend, relax and enjoy the moment."
-    line3 = lines[2] if len(lines) > 2 and not lines[2].startswith("0:00") else ""
-
-    text1 = "Hi my friend..."
-    greeting_rem = line2
-    lower_line2 = line2.lower()
-    for prefix in ("hi my friend,", "hi my friend...", "hi my friend.", "hi my friend:"):
-        if lower_line2.startswith(prefix):
-            greeting_rem = line2[len(prefix):].strip()
-            break
-
-    return title, text1, greeting_rem, line3
+    return title, "", line2, line3
 
 
 def calculate_progress(time_sec: float, total_sec: float = 20.0, anim_sec: float = 2.5) -> float:
@@ -103,7 +102,8 @@ def build_lines_layout(
     quote_font = ImageFont.truetype(find_system_font(config.quote_font), 32)
 
     layout: list[tuple[str, ImageFont.FreeTypeFont, tuple[int, int, int], int]] = []
-    layout.append((text1, title_font, (255, 255, 255), 18))
+    if text1.strip():
+        layout.append((text1.strip(), title_font, (255, 255, 255), 18))
 
     for line in split_text_lines(greeting, max_chars=68):
         layout.append((line, body_font, (240, 240, 245), 8))
@@ -123,7 +123,7 @@ def render_frame(
 ) -> Image.Image:
     """Render a single 1920x1080 RGBA transparent frame with typewriter text overlay."""
     img = Image.new("RGBA", (config.width, config.height), (0, 0, 0, 0))
-    if progress <= 0.0:
+    if progress <= 0.0 or not lines_layout:
         return img
 
     draw = ImageDraw.Draw(img)

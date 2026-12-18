@@ -15,12 +15,6 @@ from loguru import logger
 
 _FALLBACK_ADJECTIVES = ["Kindred", "Cozy", "Peaceful", "Calm", "Dreamy", "Velvet", "Gleaming", "Golden", "Solar", "Mellow"]
 _FALLBACK_NOUNS = ["Shallow", "Foliage", "Lagoon", "Glade", "Trance", "Petals", "Afterglow", "Whispers", "Echoes", "Haven"]
-_FALLBACK_QUOTES = [
-    "Peace comes from within. Do not seek it without",
-    "With the new day comes new strength and new thoughts",
-    "In the middle of difficulty lies opportunity",
-    "Silence is a source of great strength",
-]
 
 DEFAULT_AGY_MODEL = os.environ.get("ACE_STEP_AGY_MODEL", "gemini-4-hydrogen-medium")
 DEFAULT_AGY_EFFORT = os.environ.get("ACE_STEP_AGY_EFFORT", "medium")
@@ -91,8 +85,8 @@ def generate_offline_metadata(frame_path: Path, song_count: int) -> VideoMetadat
     scene_desc = " ".join(scene_words[:2]) if scene_words else "Cozy Shore"
 
     title = f"Chill Vibes on a {scene_desc} with Lofi Music"
-    greeting = f"Hi my friend, relax and enjoy peaceful moments by the {scene_desc.lower()}."
-    quote = _FALLBACK_QUOTES[hash(stem) % len(_FALLBACK_QUOTES)]
+    greeting = ""
+    quote = ""
 
     song_titles: list[str] = []
     used: set[str] = set()
@@ -127,8 +121,9 @@ def generate_metadata_via_agy(
         f"Analyze the scene in the image @{rel_img}. "
         "1. Give me a title for this video that names the ACTUAL main subject you see "
         "(person, animal, or scenery), e.g. 'Chill Girl on a Sunset Beach with Lofi Music'. "
-        "2. Write a warm greeting starting with 'Hi my friend, ...'. "
-        "3. Provide a short inspirational chill quote. "
+        "2. Write a warm, natural greeting for viewers that fits this scene "
+        "(do not default to 'Hi my friend'). "
+        "3. Write a short chill quote inspired by this scene. "
         f"4. Generate exactly {song_count} unique, creative chill/lofi song titles. "
         "Return ONLY a valid JSON object matching this schema: "
         '{"title": "...", "greeting": "...", "quote": "...", "song_titles": ["...", ...]}'

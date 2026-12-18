@@ -107,8 +107,8 @@ class TestGenerateOfflineMetadata(unittest.TestCase):
         meta = generate_offline_metadata(p, song_count=25)
         self.assertIn("Chill Vibes", meta.title)
         self.assertNotIn("Dog", meta.title)
-        self.assertTrue(meta.greeting.startswith("Hi my friend"))
-        self.assertTrue(len(meta.quote) > 5)
+        self.assertEqual(meta.greeting, "")
+        self.assertEqual(meta.quote, "")
         self.assertEqual(len(meta.song_titles), 25)
         self.assertEqual(len(set(meta.song_titles)), 25)
 
@@ -120,7 +120,7 @@ class TestGenerateMetadataViaAgy(unittest.TestCase):
     @patch("subprocess.run")
     def test_passes_image_flag_and_parses_result(self, mock_run: MagicMock, _mock_bin: MagicMock) -> None:
         mock_run.return_value = MagicMock(
-            stdout='{"title": "Beach Lofi", "greeting": "Hi my friend", "quote": "Calm", "song_titles": ["T1", "T2"]}',
+            stdout='{"title": "Beach Lofi", "greeting": "Welcome back, unwind by the waves.", "quote": "Calm", "song_titles": ["T1", "T2"]}',
             returncode=0,
         )
         img_p = Path("preview.jpg")
@@ -130,6 +130,8 @@ class TestGenerateMetadataViaAgy(unittest.TestCase):
         cmd = mock_run.call_args[0][0]
         prompt_arg = cmd[cmd.index("-p") + 1]
         self.assertIn(str(img_p.resolve()), prompt_arg)
+        self.assertNotIn("starting with 'Hi my friend", prompt_arg)
+        self.assertIn("do not default to 'Hi my friend'", prompt_arg)
         self.assertIn("--dangerously-skip-permissions", cmd)
         self.assertIn("--model", cmd)
         self.assertEqual(cmd[cmd.index("--model") + 1], "gemini-4-hydrogen-medium")
@@ -139,6 +141,7 @@ class TestGenerateMetadataViaAgy(unittest.TestCase):
         self.assertEqual(cmd[cmd.index("--add-dir") + 1], str(img_p.resolve().parent))
         self.assertIn("--output-format", cmd)
         self.assertEqual(meta.title, "Beach Lofi")
+        self.assertEqual(meta.greeting, "Welcome back, unwind by the waves.")
         self.assertEqual(meta.song_titles, ["T1", "T2"])
 
     @patch("video_metadata_generator._resolve_agy_binary", return_value=Path("C:/bin/agy.exe"))

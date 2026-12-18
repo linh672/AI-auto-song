@@ -1,7 +1,7 @@
 {
   "schema": "acestep-youtube-schedule-memory-v1",
   "channel_slug": "lofi-main",
-  "latest_scheduled_date": "2026-12-20",
+  "latest_scheduled_date": "2026-12-22",
   "publish_hour": 12,
   "publish_minute": 0,
   "timezone": "local",
@@ -115,6 +115,28 @@
       "publish_at": "2026-12-20T11:00:00Z",
       "studio_monetization_url": "https://studio.youtube.com/video/X7b5oV8rxJo/monetization/ads",
       "uploaded_at": "2026-12-15T00:16:00Z"
+    },
+    {
+      "batch_name": "Animate_picture_as_continuous_loop_60124e1d_batch_1797521110",
+      "video_file": "Rainy Cyberpunk Canal Shop at Night with Chill Lofi Music.mp4",
+      "title": "Rainy Cyberpunk Canal Shop at Night with Chill Lofi Music",
+      "video_id": "CaLHQm9vCvI",
+      "url": "https://youtube.com/watch?v=CaLHQm9vCvI",
+      "scheduled_date": "2026-12-21",
+      "publish_at": "2026-12-21T11:00:00Z",
+      "studio_monetization_url": "https://studio.youtube.com/video/CaLHQm9vCvI/monetization/ads",
+      "uploaded_at": "2026-12-17T16:26:34Z"
+    },
+    {
+      "batch_name": "dragon_starry_night_vangogh_3h_batch_1797545419",
+      "video_file": "Crimson Dragon Soaring Through a Starry Night Sky with Lofi Music.mp4",
+      "title": "Crimson Dragon Soaring Through a Starry Night Sky with Lofi Music",
+      "video_id": "_GCYFFL01F8",
+      "url": "https://youtube.com/watch?v=_GCYFFL01F8",
+      "scheduled_date": "2026-12-22",
+      "publish_at": "2026-12-22T11:00:00Z",
+      "studio_monetization_url": "https://studio.youtube.com/video/_GCYFFL01F8/monetization/ads",
+      "uploaded_at": "2026-12-17T22:54:55Z"
     }
   ]
 }
