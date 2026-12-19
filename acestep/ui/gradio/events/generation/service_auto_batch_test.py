@@ -112,23 +112,23 @@ class TestMaybeAutoEnqueueBatch(unittest.TestCase):
     """Test batch enqueueing helper."""
 
     @patch("acestep.queue.startup_batch.enqueue_startup_batch_tasks")
-    def test_enqueues_100_tasks_by_default(self, mock_enqueue: MagicMock) -> None:
-        """maybe_auto_enqueue_batch should call enqueue_startup_batch_tasks with count=100."""
-        mock_enqueue.return_value = [MagicMock() for _ in range(100)]
+    def test_enqueues_1000_tasks_by_default(self, mock_enqueue: MagicMock) -> None:
+        """maybe_auto_enqueue_batch should call enqueue_startup_batch_tasks with count=1000."""
+        mock_enqueue.return_value = [MagicMock() for _ in range(1000)]
         dit_handler = MagicMock()
         llm_handler = MagicMock()
 
         tasks = maybe_auto_enqueue_batch(dit_handler, llm_handler)
 
         mock_enqueue.assert_called_once_with(
-            count=100,
+            count=1000,
             dit_handler=dit_handler,
             llm_handler=llm_handler,
             batch_size=None,
             caption=None,
             lyrics=None,
         )
-        self.assertEqual(100, len(tasks))
+        self.assertEqual(1000, len(tasks))
 
     @patch("acestep.queue.startup_batch.enqueue_startup_batch_tasks")
     def test_forwards_overrides(self, mock_enqueue: MagicMock) -> None:
@@ -167,7 +167,7 @@ class TestInitServiceWrapperAutoBatchIntegration(unittest.TestCase):
         mock_auto_enqueue: MagicMock,
         mock_gpu_config: MagicMock,
     ) -> None:
-        """When auto_add_batch=True and service initializes successfully, 100 tasks are enqueued."""
+        """When auto_add_batch=True and service initializes successfully, 1000 tasks are enqueued."""
         mock_gpu_config.return_value = MagicMock(
             available_lm_models=["acestep-5Hz-lm-1.7B"],
             lm_backend_restriction=None,
@@ -178,7 +178,7 @@ class TestInitServiceWrapperAutoBatchIntegration(unittest.TestCase):
             max_batch_size_with_lm=4,
             max_batch_size_without_lm=8,
         )
-        mock_auto_enqueue.return_value = [MagicMock() for _ in range(100)]
+        mock_auto_enqueue.return_value = [MagicMock() for _ in range(1000)]
 
         dit_handler = MagicMock()
         dit_handler.initialize_service.return_value = ("DiT loaded successfully", True)
@@ -214,13 +214,13 @@ class TestInitServiceWrapperAutoBatchIntegration(unittest.TestCase):
         mock_auto_enqueue.assert_called_once_with(
             dit_handler=dit_handler,
             llm_handler=llm_handler,
-            count=100,
+            count=1000,
             batch_size=2,
             caption="Upbeat Disco",
             lyrics="",
         )
         status = result[0]
-        self.assertIn("Auto-Batch: Enqueued 100 tasks into generation queue", status)
+        self.assertIn("Auto-Batch: Enqueued 1000 tasks into generation queue", status)
 
     @patch("acestep.ui.gradio.events.generation.service_init.get_global_gpu_config")
     @patch("acestep.ui.gradio.events.generation.service_init.maybe_auto_enqueue_batch")

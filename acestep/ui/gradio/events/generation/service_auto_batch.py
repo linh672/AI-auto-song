@@ -8,6 +8,8 @@ from loguru import logger
 
 from acestep.ui.gradio.i18n import t
 
+DEFAULT_AUTO_BATCH_COUNT = 1000
+
 
 def is_service_init_successful(
     dit_handler: Any,
@@ -44,7 +46,7 @@ def is_service_init_successful(
 def maybe_auto_enqueue_batch(
     dit_handler: Any,
     llm_handler: Any,
-    count: int = 100,
+    count: int = DEFAULT_AUTO_BATCH_COUNT,
     batch_size: int | None = None,
     caption: str | None = None,
     lyrics: str | None = None,
@@ -54,7 +56,7 @@ def maybe_auto_enqueue_batch(
     Args:
         dit_handler: Active DiT handler instance.
         llm_handler: Active LLM handler instance.
-        count: Number of tasks to enqueue (defaults to 100).
+        count: Number of tasks to enqueue (defaults to 1000).
         batch_size: Batch size override for parallel audio generation.
         caption: Optional custom caption text.
         lyrics: Optional custom lyrics text.

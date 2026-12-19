@@ -16,7 +16,11 @@ from acestep.gpu_config import (
     resolve_lm_backend,
 )
 from .model_config import is_pure_base_model, is_sft_model, is_xl_model, get_model_type_ui_settings
-from .service_auto_batch import is_service_init_successful, maybe_auto_enqueue_batch
+from .service_auto_batch import (
+    DEFAULT_AUTO_BATCH_COUNT,
+    is_service_init_successful,
+    maybe_auto_enqueue_batch,
+)
 
 
 def _select_quantization_value(
@@ -228,7 +232,7 @@ def init_service_wrapper(
             tasks = maybe_auto_enqueue_batch(
                 dit_handler=dit_handler,
                 llm_handler=llm_handler,
-                count=100,
+                count=DEFAULT_AUTO_BATCH_COUNT,
                 batch_size=batch_value,
                 caption=captions,
                 lyrics=lyrics,
