@@ -136,3 +136,37 @@ amimate this picture in a realistic way as a continous loop lock the angle of th
 
 make a cyperpunk girl go and say hi then disappear in front of the camera view
 just the hand of the girl touch the camera DO NOT SHOW her face and disappear and the girl should be in the pixel style (you can use different camera angle) and the cyperpunk should be creative not just a tradidtional cyberpunk girl.
+
+For Agent:
+Run my full hook-matching, video-rendering, and YouTube publishing workflow in this repo. Follow every step strictly and do NOT guess on ambiguous matches:
+
+### Step 1: Investigate & Match Hook Scenes to Loop Videos
+1. List all video files in `input/` and `hook-scene/`, and check how many MP3s are available in `gradio_outputs/`.
+2. If `hook-scene/` has videos:
+   - Extract preview frames into a temporary directory (never inside `input/` or `hook-scene/`):
+     - For each clip in `hook-scene/`: extract the first frame, middle frame, and **last frame** (`ffmpeg -sseof -0.1`).
+     - For each clip in `input/`: extract the **first frame** and middle frame.
+   - Visually inspect all extracted frames to determine which hook clip belongs to which loop video (compare subject/character, art style, lighting, environment, and continuity from the hook's last frame into the loop's first frame).
+   - Print a clear pairing table showing:
+     `input/<loop_video>  <--  hook-scene/<hook_video>  (reason + confidence)`
+   - **Safety check:** If ANY hook in `hook-scene/` does not clearly match a loop video in `input/`, or if any match is uncertain/ambiguous, **STOP immediately and ask me** before renaming or rendering (do not leave unmatched hooks in `hook-scene/` because unmatched hooks can attach positionally to another video).
+   - Once every hook is confidently matched 1-to-1, rename each file in `hook-scene/` so its filename stem **exactly matches** its paired video in `input/` (keep its original file extension), so `make_video.py` / `batch_video.py` pairs them deterministically.
+   - Delete the temporary preview frames folder after inspection.
+
+### Step 2: Build Videos (`make_video.py`)
+1. Run `make_video.py` using the `video_creation` Conda environment:
+   `C:\Users\PC\anaconda3\envs\video_creation\python.exe make_video.py`
+2. Wait until rendering finishes and verify:
+   - Exit code is 0 and no batches failed.
+   - Check the newly created batch folder(s) in `D:\Archive1`: confirm each has its final `.mp4`, `timeline.txt`, `preview.jpg`, archived loop video, and `hook_scene/<hook>` (if paired).
+   - Spot-check one frame near `0:01` and one frame just after the hook's duration in the rendered `.mp4` to confirm the hook plays once at the start and transitions cleanly into the loop.
+
+### Step 3: Publish to YouTube (`lofi-main`)
+1. First run a scan to confirm only the intended new batch(es) are queued:
+   `C:\Users\PC\anaconda3\envs\video_creation\python.exe upload_youtube.py scan --dir "D:\Archive1"`
+2. Then upload and auto-schedule to YouTube:
+   `C:\Users\PC\anaconda3\envs\video_creation\python.exe upload_youtube.py upload --channel lofi-main --batch-dir "D:\Archive1"`
+3. Report back a summary with:
+   - Final hook ↔ loop pairs used
+   - Rendered video filename(s), duration(s), and archive folder(s)
+   - YouTube URL(s), video ID(s), and scheduled publish date(s)
