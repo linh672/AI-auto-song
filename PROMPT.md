@@ -127,5 +127,12 @@ Keep the exact same girl and facial identity from the reference image, while giv
 change the girl, the hair color and the pose of the girl and also the text 
 
 
+change everything but keep this style (change also the main theme color) dont add human, transport, animal or anything move so much do not add river and smoke. 
+
 Video:
 amimate this picture in a realistic way as a continous loop lock the angle of the camera donot zoomin  or zoom out
+
+
+
+make a cyperpunk girl go and say hi then disappear in front of the camera view
+just the hand of the girl touch the camera DO NOT SHOW her face and disappear and the girl should be in the pixel style (you can use different camera angle) and the cyperpunk should be creative not just a tradidtional cyberpunk girl.
