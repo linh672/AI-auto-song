@@ -1,7 +1,7 @@
 {
   "schema": "acestep-youtube-schedule-memory-v1",
   "channel_slug": "lofi-main",
-  "latest_scheduled_date": "2026-12-22",
+  "latest_scheduled_date": "2026-12-24",
   "publish_hour": 12,
   "publish_minute": 0,
   "timezone": "local",
@@ -137,6 +137,28 @@
       "publish_at": "2026-12-22T11:00:00Z",
       "studio_monetization_url": "https://studio.youtube.com/video/_GCYFFL01F8/monetization/ads",
       "uploaded_at": "2026-12-17T22:54:55Z"
+    },
+    {
+      "batch_name": "Animate_picture_realistic_loop_613f951a_batch_1797805966",
+      "video_file": "Rainy Neon City Alley at Night with Chill Lofi Beats.mp4",
+      "title": "Rainy Neon City Alley at Night with Chill Lofi Beats",
+      "video_id": "QwQCBFkFgsw",
+      "url": "https://youtube.com/watch?v=QwQCBFkFgsw",
+      "scheduled_date": "2026-12-23",
+      "publish_at": "2026-12-23T11:00:00Z",
+      "studio_monetization_url": "https://studio.youtube.com/video/QwQCBFkFgsw/monetization/ads",
+      "uploaded_at": "2026-12-20T23:20:23Z"
+    },
+    {
+      "batch_name": "Animate_picture_realistically_7abcc591_batch_1797806668",
+      "video_file": "Rainy Neon Alleyway Stairs with Lofi Music.mp4",
+      "title": "Rainy Neon Alleyway Stairs with Lofi Music",
+      "video_id": "NIn1xVuVyek",
+      "url": "https://youtube.com/watch?v=NIn1xVuVyek",
+      "scheduled_date": "2026-12-24",
+      "publish_at": "2026-12-24T11:00:00Z",
+      "studio_monetization_url": "https://studio.youtube.com/video/NIn1xVuVyek/monetization/ads",
+      "uploaded_at": "2026-12-20T23:41:25Z"
     }
   ]
 }

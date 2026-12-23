@@ -121,13 +121,15 @@ v2
 
 
 Image:
-Keep the exact same girl and facial identity from the reference image, while giving her a completely new, natural pose with a deeply melancholic, sad, and distant expression. Change her outfit to a stylish, edgy, or subtly alluring urban look that fits the mood. Place her in an atmospheric city setting such as an underground subway or a similar lonely urban backdrop. Freely reimagine the dominant color palette and dramatic lighting using rich, moody cinematic hues like blues, reds, purples, or warm golds, ensuring the entire vibe feels somber, lonely, and emotionally poignant. (make sure it use only one main theme color of all picrture)
+Keep the exact same girl and facial identity from the reference image, while giving her a completely new, natural pose with a deeply melancholic, sad, and distant expression. Change her outfit to a stylish, edgy, or subtly alluring urban look that fits the mood. Place her in an atmospheric city setting such as an underground subway or a similar lonely urban backdrop. Freely reimagine the dominant color palette and dramatic lighting using rich, moody cinematic hues like blues, reds, purples, or warm golds, ensuring the entire vibe feels somber, lonely, and emotionally poignant. (make sure it use only one main theme color of all picrture) - girl on train
 
 
-change the girl, the hair color and the pose of the girl and also the text 
+change the girl, the hair color and the pose of the girl and also the text  girl with text
 
 
-change everything but keep this style (change also the main theme color) dont add human, transport, animal or anything move so much do not add river and smoke. 
+change everything but keep this style (change also the main theme color) dont add human, transport, animal or anything move so much do not add river and smoke. -neon city
+
+change the camera angle and the main theme color - girl on train 
 
 Video:
 amimate this picture in a realistic way as a continous loop lock the angle of the camera donot zoomin  or zoom out
@@ -135,7 +137,7 @@ amimate this picture in a realistic way as a continous loop lock the angle of th
 
 
 make a cyperpunk girl go and say hi then disappear in front of the camera view
-just the hand of the girl touch the camera DO NOT SHOW her face and disappear and the girl should be in the pixel style (you can use different camera angle) and the cyperpunk should be creative not just a tradidtional cyberpunk girl.
+just the hand of the girl touch the camera DO NOT SHOW her face and disappear and the girl should be in the pixel style (you can use different camera angle) and the cyperpunk should be creative not just a tradidtional cyberpunk girl. -hookscene
 
 For Agent:
 Run my full hook-matching, video-rendering, and YouTube publishing workflow in this repo. Follow every step strictly and do NOT guess on ambiguous matches:
