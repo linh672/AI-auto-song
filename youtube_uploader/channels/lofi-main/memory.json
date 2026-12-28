@@ -1,7 +1,7 @@
 {
   "schema": "acestep-youtube-schedule-memory-v1",
   "channel_slug": "lofi-main",
-  "latest_scheduled_date": "2026-12-24",
+  "latest_scheduled_date": "2026-12-27",
   "publish_hour": 12,
   "publish_minute": 0,
   "timezone": "local",
@@ -159,6 +159,39 @@
       "publish_at": "2026-12-24T11:00:00Z",
       "studio_monetization_url": "https://studio.youtube.com/video/NIn1xVuVyek/monetization/ads",
       "uploaded_at": "2026-12-20T23:41:25Z"
+    },
+    {
+      "batch_name": "Animate_picture_as_continuous_loop_010349a5_batch_1798070236",
+      "video_file": "Pink-Haired Girl on a Late-Night Subway with Lofi Beats.mp4",
+      "title": "Pink-Haired Girl on a Late-Night Subway with Lofi Beats",
+      "video_id": "yqGuHndjmhg",
+      "url": "https://youtube.com/watch?v=yqGuHndjmhg",
+      "scheduled_date": "2026-12-25",
+      "publish_at": "2026-12-25T11:00:00Z",
+      "studio_monetization_url": "https://studio.youtube.com/video/yqGuHndjmhg/monetization/ads",
+      "uploaded_at": "2026-12-24T01:19:43Z"
+    },
+    {
+      "batch_name": "Animate_picture_as_continuous_loop_170e389f_batch_1798071380",
+      "video_file": "Pink-Haired Girl on a Late-Night Subway Train with Chill Lofi Beats.mp4",
+      "title": "Pink-Haired Girl on a Late-Night Subway Train with Chill Lofi Beats",
+      "video_id": "UAtBpEet2BI",
+      "url": "https://youtube.com/watch?v=UAtBpEet2BI",
+      "scheduled_date": "2026-12-26",
+      "publish_at": "2026-12-26T11:00:00Z",
+      "studio_monetization_url": "https://studio.youtube.com/video/UAtBpEet2BI/monetization/ads",
+      "uploaded_at": "2026-12-24T01:58:52Z"
+    },
+    {
+      "batch_name": "Animate_picture_realistically_loop_5a6491a1_batch_1798071860",
+      "video_file": "Pink-Haired Girl on a Midnight Coastal Train with Lofi Music.mp4",
+      "title": "Pink-Haired Girl on a Midnight Coastal Train with Lofi Music",
+      "video_id": "m0Zztn6kk-o",
+      "url": "https://youtube.com/watch?v=m0Zztn6kk-o",
+      "scheduled_date": "2026-12-27",
+      "publish_at": "2026-12-27T11:00:00Z",
+      "studio_monetization_url": "https://studio.youtube.com/video/m0Zztn6kk-o/monetization/ads",
+      "uploaded_at": "2026-12-24T02:42:11Z"
     }
   ]
 }
