@@ -129,8 +129,19 @@ change the girl, the hair color and the pose of the girl and also the text  (gir
 
 change everything but keep this style (change also the main theme color) dont add human, transport, animal or anything move so much do not add river and smoke. - (neon city)
 
-change the camera angle and the main theme color - (girl on train) 
+change the camera angle and the main theme color - (girl on train)
 
+---------------------------------------------------------------
+girl on train
+
+
+change the girl in the second image to the girl in the first image
+
+
+then change the main theme color (keep the dark-sad theme) and everything so it cannot be recognize from the original image keep the concept and the girl untouched 
+
+then chage the pose and the light on the girl for more appropriate with the background 
+------------------------------------------------------------
 Video:
 amimate this picture in a realistic way as a continous loop lock the angle of the camera donot zoomin  or zoom out
 
