@@ -1,7 +1,7 @@
 {
   "schema": "acestep-youtube-schedule-memory-v1",
   "channel_slug": "lofi-main",
-  "latest_scheduled_date": "2026-12-27",
+  "latest_scheduled_date": "2026-12-31",
   "publish_hour": 12,
   "publish_minute": 0,
   "timezone": "local",
@@ -192,6 +192,39 @@
       "publish_at": "2026-12-27T11:00:00Z",
       "studio_monetization_url": "https://studio.youtube.com/video/m0Zztn6kk-o/monetization/ads",
       "uploaded_at": "2026-12-24T02:42:11Z"
+    },
+    {
+      "batch_name": "Animate_picture_as_continuous_loop_4b022471_batch_1798499080",
+      "video_file": "Pink-Haired Girl on a Rainy Night Train with Lofi Music.mp4",
+      "title": "Pink-Haired Girl on a Rainy Night Train with Lofi Music",
+      "video_id": "SkTXZvHIEsw",
+      "url": "https://youtube.com/watch?v=SkTXZvHIEsw",
+      "scheduled_date": "2026-12-29",
+      "publish_at": "2026-12-29T11:00:00Z",
+      "studio_monetization_url": "https://studio.youtube.com/video/SkTXZvHIEsw/monetization/ads",
+      "uploaded_at": "2026-12-29T00:34:59Z"
+    },
+    {
+      "batch_name": "Animate_picture_as_continuous_loop_97b2ec56_batch_1798499639",
+      "video_file": "Sleepy Pink-Haired Girl on a Rainy Night Train with Lofi Music.mp4",
+      "title": "Sleepy Pink-Haired Girl on a Rainy Night Train with Lofi Music",
+      "video_id": "Q_-xvs-mGbw",
+      "url": "https://youtube.com/watch?v=Q_-xvs-mGbw",
+      "scheduled_date": "2026-12-30",
+      "publish_at": "2026-12-30T11:00:00Z",
+      "studio_monetization_url": "https://studio.youtube.com/video/Q_-xvs-mGbw/monetization/ads",
+      "uploaded_at": "2026-12-29T01:12:31Z"
+    },
+    {
+      "batch_name": "Animate_picture_realistically_loop_0c2635d6_batch_1798500709",
+      "video_file": "Pink-Haired Girl on a Rainy Night Subway with Lofi Music.mp4",
+      "title": "Pink-Haired Girl on a Rainy Night Subway with Lofi Music",
+      "video_id": "Eshw56kwLuc",
+      "url": "https://youtube.com/watch?v=Eshw56kwLuc",
+      "scheduled_date": "2026-12-31",
+      "publish_at": "2026-12-31T11:00:00Z",
+      "studio_monetization_url": "https://studio.youtube.com/video/Eshw56kwLuc/monetization/ads",
+      "uploaded_at": "2026-12-29T01:56:20Z"
     }
   ]
 }
