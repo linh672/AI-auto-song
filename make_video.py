@@ -352,7 +352,7 @@ def _format_timestamp(seconds: float) -> str:
 MAX_INDIVIDUAL_TIMELINE_SONGS = 100
 MIN_TIMELINE_PARTS = 20
 MAX_TIMELINE_PARTS = 30
-DEFAULT_BATCH_SIZE = 100
+DEFAULT_BATCH_SIZE = 50 
 
 
 def _count_timeline_segments(mp3_files: list[Path]) -> int:
